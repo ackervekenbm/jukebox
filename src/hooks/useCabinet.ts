@@ -8,7 +8,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Cabinet, CabinetDoc, CabinetOptions, Slot } from '../shared/cabinetDoc'
 import { etagForRevision } from '../shared/etag'
 import type { DisplayRelease } from '../utils/collection'
-import { planCabinet, type CabinetPlan, type CabinetSortMode } from '../utils/cabinet'
+import {
+  planCabinet,
+  sortInShelfOrder,
+  type CabinetPlan,
+  type CabinetSortMode,
+} from '../utils/cabinet'
 import { detectedGatefold, type SleeveFacts } from '../utils/physical'
 import { useGatefoldNotes, type GatefoldScanProgress } from './useGatefoldNotes'
 import { clearCabinet, getCabinet, putCabinet } from '../db/cabinet'
@@ -134,10 +139,13 @@ export function useCabinet({
   const [displayed, onShelves] = useMemo(() => {
     const ids = new Set(displayedIds)
     return [
-      releases.filter((record) => ids.has(record.instanceId)),
+      sortInShelfOrder(
+        releases.filter((record) => ids.has(record.instanceId)),
+        options.sort,
+      ),
       releases.filter((record) => !ids.has(record.instanceId)),
     ]
-  }, [releases, displayedIds])
+  }, [releases, displayedIds, options.sort])
   // Off, nothing reads the plan; skip laying out the whole collection.
   const plan = useMemo(
     () => planCabinet({ releases: enabled ? onShelves : [], cabinet, options, sleeves }),
