@@ -295,7 +295,8 @@ export function CabinetScreen({
           <CloseIcon />
         </button>
 
-        <div className="card-scroll">
+        {/* Above the scroll, like the stats title, so it stays in view. */}
+        <div className="cabinet-top">
           <header className="cabinet-head">
             <h2 className="cabinet-name">Record Cabinet</h2>
             <span className={`cabinet-sync ${status}`} aria-live="polite">
@@ -308,7 +309,9 @@ export function CabinetScreen({
             {plan.unplaced.length > 0 && ` · ${plan.unplaced.length.toLocaleString()} without a shelf`}
             {displayed.length > 0 && ` · ${displayed.length.toLocaleString()} on display`}
           </p>
+        </div>
 
+        <div className="card-scroll">
           <section className="cabinet-settings" aria-label="Cabinet settings">
             <div className="cabinet-setting">
               <div className="cabinet-setting-text">
