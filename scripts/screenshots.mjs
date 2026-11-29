@@ -131,10 +131,12 @@ async function shot(page, name) {
   }
   await settle(page)
   await page.getByRole('button', { name: /^Shelf 1,/ }).click()
-  await page.locator('.cabinet-slot').first().evaluate((element) => element.scrollIntoView({ block: 'start' }))
-  // Clear of the sticky header, which the shelf would otherwise slide under.
-  const head = await page.locator('.cabinet-head').evaluate((element) => element.offsetHeight)
-  await page.locator('.cabinet-card .card-scroll').evaluate((element, by) => element.scrollBy(0, by), -head - 12)
+  // Scroll only the cabinet's list (scrollIntoView would also move the
+  // overlay), so the fixed header and summary stay in the shot.
+  await page.locator('.cabinet-card .card-scroll').evaluate((element) => {
+    const shelf = element.querySelector('.cabinet-slot')
+    element.scrollTop += shelf.getBoundingClientRect().top - element.getBoundingClientRect().top - 12
+  })
   await page.mouse.move(0, 0) // no hover highlight left on the tapped row
   await page.waitForTimeout(400)
   await shot(page, 'phone-cabinet')

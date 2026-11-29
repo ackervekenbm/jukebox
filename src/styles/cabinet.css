@@ -11,17 +11,20 @@
   max-width: 720px;
 }
 
+.cabinet-top {
+  /* Above the scroll container, like the stats title: stays in view, and the
+     scrollbar starts below it. The side padding matches the scroll content. */
+  flex: none;
+  margin: 0 0 18px;
+  padding: 0 calc(var(--card-pad) - var(--close-inset)) 13px;
+  border-bottom: 1px solid var(--border);
+}
+
 .cabinet-head {
-  /* Stays in view while the cabinet scrolls under it. */
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--panel);
-  padding-bottom: 6px;
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0;
+  margin: 0 0 6px;
 }
 
 .cabinet-name {
@@ -51,7 +54,7 @@
 }
 
 .cabinet-summary {
-  margin: 0 0 14px;
+  margin: 0;
   font-size: 0.82rem;
   color: var(--text-dim);
 }
