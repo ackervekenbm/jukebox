@@ -11,7 +11,8 @@ COPY package.json package-lock.json .npmrc ./
 # never runs here — the client/server build needs no compiled dependency.
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build
+# Typecheck and lint (incl. the git-based header check) run in CI, not here.
+RUN npm run build:client && npm run build:server
 
 # Serve stage
 FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
