@@ -12,10 +12,16 @@
 }
 
 .cabinet-head {
+  /* Stays in view while the cabinet scrolls under it. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  padding-bottom: 6px;
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 0 6px;
+  margin: 0;
 }
 
 .cabinet-name {
@@ -429,19 +435,24 @@
 
 /* One tappable row: art | title + artist | year, with the space mark under
    the year. The right column stays narrow so the names keep the width. */
+.cabinet-records > li {
+  border-top: 1px solid var(--border);
+}
+
 .cabinet-record {
-  width: 100%;
+  /* The hover highlight bleeds past the art and year, so it doesn't hug them. */
+  width: calc(100% + 16px);
+  margin: 0 -8px;
   min-height: 52px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   column-gap: 10px;
   row-gap: 2px;
-  padding: 8px 0;
+  padding: 8px;
   background: transparent;
   border: none;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: 8px;
   text-align: left;
   font: inherit;
   color: inherit;

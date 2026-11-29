@@ -105,6 +105,14 @@ function sortKeyed(
   return keyed
 }
 
+/** Records in shelf order (artist, then Year/A–Z), e.g. the copies on display. */
+export function sortInShelfOrder(
+  releases: DisplayRelease[],
+  sort: CabinetSortMode,
+): DisplayRelease[] {
+  return sortKeyed(releases, sort, new Map()).map((record) => record.display)
+}
+
 function hasRoomAfter(
   slots: Slot[],
   used: Map<string, number>,

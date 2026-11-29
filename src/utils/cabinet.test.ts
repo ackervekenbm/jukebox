@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { compareReleases, groupReleases, toDisplayRelease } from './collection'
 import { artist, fakeRecord, release } from '../test/factories'
-import { conflictLabel, planCabinet } from './cabinet'
+import { conflictLabel, planCabinet, sortInShelfOrder } from './cabinet'
 
 const cabinetWith = (capacities: number[]) => ({
   id: 'cab',
@@ -53,6 +53,13 @@ describe('planCabinet sorting', () => {
     // Even in A–Z, "Alpha" by The Band never jumps ahead of Abba's "Waterloo".
     for (const sort of ['chronological', 'byName'] as const) {
       expect(shelf(sort)[0]).toBe('Waterloo')
+    }
+  })
+
+  it('lists records off the shelves (on display) in the same order', () => {
+    for (const sort of ['chronological', 'byName'] as const) {
+      const titles = sortInShelfOrder([undated, eighties, reissue, other], sort).map((d) => d.title)
+      expect(titles).toEqual(shelf(sort))
     }
   })
 })
