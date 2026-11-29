@@ -35,7 +35,7 @@
   position: relative;
   width: 100%;
   min-width: 0;
-  max-width: 600px;
+  max-width: var(--card-width);
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 18px;
@@ -58,6 +58,9 @@
      edge, in line with the close button; the content keeps its inset. */
   padding: 0 calc(var(--card-pad) - var(--close-inset));
   overflow-y: auto;
+  /* Room for the scrollbar is kept even before it shows, so the content
+     doesn't shift sideways when it starts scrolling (opening a shelf). */
+  scrollbar-gutter: stable;
   /* Don't let swiping past the scroll edges push the page behind the modal. */
   overscroll-behavior: contain;
 }

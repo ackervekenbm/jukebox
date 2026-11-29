@@ -119,6 +119,10 @@
   margin: 0 0 18px;
   padding: 0 calc(var(--card-pad) - var(--close-inset)) 13px;
   border-bottom: 1px solid var(--border);
+  /* Reserves the same scrollbar room as the scroll content below, so the
+     right edges line up. */
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
 .stats-chart {
