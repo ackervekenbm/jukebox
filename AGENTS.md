@@ -35,6 +35,20 @@ Discogs fixtures. Use those rather than another local copy.
 `check` is required to merge, as is the Docker `smoke` job. There is no other
 test suite.
 
+## Copyright headers
+
+The licence is AGPL-3.0-or-later (`LICENSE`). Every tracked `.ts`, `.tsx`, `.js`, `.mjs`
+and `.css` file starts with
+
+```ts
+// Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+// SPDX-License-Identifier: AGPL-3.0-or-later
+```
+
+(a `/* … */` block in CSS, after a shebang in scripts). `npm run lint` runs
+`scripts/check-headers.mjs`, which fails on a tracked file without it; `node
+scripts/check-headers.mjs --fix` adds it (files are checked once `git add`ed).
+
 ## Working docs stay out of the repo
 
 Plans, specs, design mockups and screenshots are working documents: write them
