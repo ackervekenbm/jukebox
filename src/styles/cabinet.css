@@ -443,6 +443,9 @@
 }
 
 .cabinet-record {
+  /* Anchors its screen-reader-only text; against the card, that text sat
+     below an open shelf and made the overlay scroll (and the card shift). */
+  position: relative;
   /* The hover highlight bleeds past the art and year, so it doesn't hug them. */
   width: calc(100% + 16px);
   margin: 0 -8px;
