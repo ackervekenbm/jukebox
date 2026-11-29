@@ -1,3 +1,6 @@
+/* Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+
 /*
  * All styles, one file per area, in cascade order: later files may override
  * earlier ones (the touch and small-screen rules in states.css rely on it).

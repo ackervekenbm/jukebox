@@ -22,7 +22,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-headers.mjs",
     "lint:fix": "eslint . --fix",
     "icons": "node scripts/gen-icons.mjs",
     "fixtures": "node scripts/refresh-discogs-fixtures.mjs"
