@@ -30,6 +30,8 @@
   --font-display: inherit;
   --header-h: 96px;
   --card-pad: 28px;
+  /* One width for every pop-up card, so edges don't jump between them. */
+  --card-width: 720px;
   --close-inset: 6px;
   --close-size: 34px;
   --close-gap: 6px;
