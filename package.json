@@ -66,8 +66,8 @@
     "vitest": "^5.1.0"
   },
   "overrides": {
-    "glob@11": {
-      "minimatch": "^11.0.1"
+    "workbox-build": {
+      "glob": "^14.0.7"
     }
   }
 }

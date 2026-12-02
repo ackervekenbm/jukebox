@@ -321,11 +321,13 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   group uninstallable. Patch/minor updates on the current line still land. Lift
   the ignore (and plan a deliberate TS6/7 migration) once typescript-eslint
   supports it.
-- One `overrides` entry in `package.json` (issue #253): `glob@11` gets
-  `minimatch@^11.0.1` (GHSA-g3hv-75wg-m249). `workbox-build` (via
-  `vite-plugin-pwa`) pins `glob@^11`, which only accepts the vulnerable
-  `minimatch@^10`. Remove the override once `workbox-build` moves to a newer
-  `glob`.
+- One `overrides` entry in `package.json` (issues #253, #266): `workbox-build`
+  gets `glob@^14`, the first glob on `minimatch@^11` (GHSA-g3hv-75wg-m249).
+  `workbox-build` (via `vite-plugin-pwa`) pins `glob@^11`, which only accepts
+  the vulnerable `minimatch@^10`. Don't force `minimatch@11` under `glob@11`
+  instead: that glob then matches nothing, the service worker precaches no app
+  shell and offline launch breaks (#266; the smoke job now checks `sw.js`).
+  Remove the override once `workbox-build` moves to a newer `glob`.
 
 ## Deployment (internal)
 
