@@ -193,9 +193,11 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   discs, gatefold, shelf space); the planner only reads it.
   Size class (`sizeClassOf`) is judged per format of a release and only
   vinyl formats count: a vinyl format is 12" unless it states a smaller size,
-  the largest wins (an LP with a bonus 7" is 12"), and a release with no vinyl
-  — CD, cassette, file, a 3" CD — is "other". Optionally it keeps the sizes
-  on separate shelves: each size group (ordered by its earliest record) gets
+  the largest wins (an LP with a bonus 7" is 12"; 10" and up to 12" is 10",
+  smaller is 7"), a vinyl release with a "Box Set" format is a box set, and a
+  release with no vinyl — CD, cassette, file, a 3" CD — is "other". Optionally
+  it keeps the sizes on separate shelves: each size group (in `SIZE_CLASSES`
+  order: 12", box sets, 10", 7", other) gets
   its own run of shelves (`shelfShares`). Without room for that, as few
   neighbouring groups as possible share a run (`groupRuns`), one after the
   other, so only the shelf between two sizes is mixed. Each shelf lists its

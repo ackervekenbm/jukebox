@@ -338,7 +338,7 @@ export function CabinetScreen({
                   Separate record sizes
                 </span>
                 <span className="cabinet-setting-hint" id="cabinet-sizes-hint">
-                  Keep 12&quot; records on their own shelves, apart from 7&quot; and 10&quot;.
+                  Give 12&quot;, box sets, 10&quot;, 7&quot; and other formats shelves of their own, in that order.
                 </span>
               </div>
               <label className="cabinet-switch">

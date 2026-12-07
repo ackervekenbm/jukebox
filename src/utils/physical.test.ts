@@ -23,10 +23,10 @@ describe('sizeClassOf', () => {
       '12-inch',
     )
     expect(sizeClassOf(fakeRecord({ artist: 'A', title: 'T', formatText: 'Vinyl · 7" · Single' }))).toBe(
-      'small',
+      '7-inch',
     )
     expect(sizeClassOf(fakeRecord({ artist: 'A', title: 'T', formatText: 'Vinyl · 10" · EP' }))).toBe(
-      'small',
+      '10-inch',
     )
   })
 
@@ -41,11 +41,11 @@ describe('sizeClassOf', () => {
 
   it('only files records as small when a smaller size is stated', () => {
     expect(sizeClassOf(fakeRecord({ artist: 'A', title: 'T', formatText: 'Vinyl · 7" · 45 RPM' }))).toBe(
-      'small',
+      '7-inch',
     )
     expect(
       sizeClassOf({ ...fakeRecord({ artist: 'A', title: 'T', formatText: 'Shellac · 10"' }), formatNames: ['Shellac'] }),
-    ).toBe('small')
+    ).toBe('10-inch')
   })
 
   it('keeps formats that are not vinyl apart as other', () => {
@@ -55,21 +55,21 @@ describe('sizeClassOf', () => {
     expect(sizeClassOf(tape)).toBe('other')
   })
 
-  it('treats a box set with vinyl inside as vinyl', () => {
-    const box = {
-      ...fakeRecord({ artist: 'A', title: 'T', formatText: 'Box Set / Vinyl · LP' }),
-      formatNames: ['Box Set', 'Vinyl'],
-    }
-    expect(sizeClassOf(box)).toBe('12-inch')
+  it('keeps a vinyl box set apart, and a box set without vinyl as other', () => {
+    const box = (formatText: string, formatNames: string[]) =>
+      sizeClassOf({ ...fakeRecord({ artist: 'A', title: 'T', formatText }), formatNames })
+    expect(box('Box Set / Vinyl · LP', ['Box Set', 'Vinyl'])).toBe('box-set')
+    expect(box('Box Set / Vinyl · 7" / Vinyl · 7"', ['Box Set', 'Vinyl'])).toBe('box-set')
+    expect(box('Box Set / CD · Album', ['Box Set', 'CD'])).toBe('other')
   })
 
   it('uses the largest vinyl size in a set, counting an unsized LP as 12 inch', () => {
     const set = (formatText: string) =>
-      sizeClassOf({ ...fakeRecord({ artist: 'A', title: 'T', formatText }), formatNames: ['Box Set', 'Vinyl'] })
-    expect(set('Box Set · Compilation / Vinyl · 12" / Vinyl · 7"')).toBe('12-inch')
+      sizeClassOf({ ...fakeRecord({ artist: 'A', title: 'T', formatText }), formatNames: ['Vinyl'] })
+    expect(set('Vinyl · 12" / Vinyl · 7"')).toBe('12-inch')
     // Discogs leaves the LP's size off; only the bonus single states one.
     expect(set('Vinyl · LP · Album / Vinyl · 7" · Single')).toBe('12-inch')
-    expect(set('Box Set / Vinyl · 7" / Vinyl · 7"')).toBe('small')
+    expect(set('Vinyl · 10" / Vinyl · 7"')).toBe('10-inch')
   })
 
   it('reads sizes from vinyl formats only', () => {
@@ -84,7 +84,7 @@ describe('sizeClassOf', () => {
         ...fakeRecord({ artist: 'A', title: 'T', formatText: 'CD · Album / Vinyl · 7"' }),
         formatNames: ['CD', 'Vinyl'],
       }),
-    ).toBe('small')
+    ).toBe('7-inch')
   })
 })
 

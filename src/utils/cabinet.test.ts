@@ -113,7 +113,7 @@ describe('planCabinet', () => {
       options: { sort: 'chronological', separateSizeClasses: true },
     })
     expect(plan.slots[0].sizeClass).toBe('12-inch')
-    expect(plan.slots[1].sizeClass).toBe('small')
+    expect(plan.slots[1].sizeClass).toBe('7-inch')
     expect(plan.conflicts).toEqual([])
   })
 
@@ -133,7 +133,7 @@ describe('planCabinet', () => {
     expect(plan.slots.map((slot) => [slot.sizeClass, slot.records.length])).toEqual([
       ['12-inch', 6],
       ['12-inch', 5],
-      ['small', 1],
+      ['7-inch', 1],
     ])
     expect(plan.conflicts).toEqual([])
   })
@@ -149,7 +149,7 @@ describe('planCabinet', () => {
       cabinet: cabinetWith([3, 2, 1]),
       options: { sort: 'chronological', separateSizeClasses: true },
     })
-    expect(plan.slots.map((slot) => slot.sizeClass)).toEqual(['12-inch', 'small', 'small'])
+    expect(plan.slots.map((slot) => slot.sizeClass)).toEqual(['12-inch', '7-inch', '7-inch'])
     expect(plan.conflicts).toEqual([])
   })
 
@@ -195,7 +195,7 @@ describe('planCabinet', () => {
       cabinet: cabinetWith([4, 2]),
       options: { sort: 'chronological', separateSizeClasses: true },
     })
-    expect(plan.slots.map((slot) => slot.sizeClass)).toEqual(['mixed', 'small'])
+    expect(plan.slots.map((slot) => slot.sizeClass)).toEqual(['mixed', '7-inch'])
     expect(plan.unplaced).toEqual([])
     // The LPs, then the singles, in order: nothing back-filled out of order.
     expect(plan.slots.map((slot) => slot.records.map((record) => record.display.artistName))).toEqual([
@@ -224,11 +224,11 @@ describe('planCabinet', () => {
       options: { sort: 'chronological', separateSizeClasses: true },
     })
     expect(plan.conflicts).toEqual([{ type: 'size-mix', count: 1 }])
-    // Still in order: the single (B), then the LPs, then the CD.
+    // Still in order: the LPs, then the 10", then the CD.
     expect(plan.slots.flatMap((slot) => slot.records.map((record) => record.display.title))).toEqual([
-      'b',
       'c',
       'd-lp',
+      'b',
       'd-cd',
     ])
   })
@@ -327,7 +327,7 @@ describe('planCabinet', () => {
     })
     expect(plan.unplaced.map((display) => display.title)).toEqual(['box'])
     // The LPs spread over two shelves, the singles keep the third.
-    expect(plan.slots.map((slot) => slot.sizeClass)).toEqual(['12-inch', '12-inch', 'small'])
+    expect(plan.slots.map((slot) => slot.sizeClass)).toEqual(['12-inch', '12-inch', '7-inch'])
     expect(plan.conflicts).toEqual([{ type: 'unplaced', count: 1 }])
   })
 
@@ -343,25 +343,23 @@ describe('planCabinet', () => {
   })
 
   it('prefers the layout with fewer mixed shelves when everything else is equal', () => {
-    // A 10" single, two gatefold LPs and a CD by one artist on shelves of 4, 1
-    // and 5 (year 0 is undated: those sort last, which puts the CD and one LP
-    // at the end). Two layouts place everything in order; the one with one
-    // mixed shelf wins over the one with two.
+    // A gatefold LP, a 10", a 7" and a CD on two shelves of 3. Several layouts
+    // place everything in order; the one with one mixed shelf (the LP alone,
+    // the rest together) wins over those with two.
     const releases = [
-      fakeRecord({ id: 0, artist: 'ABBA', title: 'The D', year: 0, formatText: 'CD · Album' }),
-      fakeRecord({ id: 1, artist: 'ABBA', title: 'C', year: 1980, formatText: 'Vinyl · LP · Gatefold' }),
-      fakeRecord({ id: 2, artist: 'ABBA', title: 'C', year: 0, formatText: 'Vinyl · LP · Gatefold' }),
-      fakeRecord({ id: 3, artist: 'ABBA', title: 'B', year: 1980, formatText: 'Vinyl · 10"' }),
+      fakeRecord({ id: 0, artist: 'A', title: 'a', formatText: 'CD · Album' }),
+      fakeRecord({ id: 1, artist: 'B', title: 'b', formatText: 'Vinyl · LP · Gatefold' }),
+      fakeRecord({ id: 2, artist: 'C', title: 'c', formatText: 'Vinyl · 10"' }),
+      fakeRecord({ id: 3, artist: 'D', title: 'd', formatText: 'Vinyl · 7"' }),
     ]
     const plan = planCabinet({
       releases,
-      cabinet: cabinetWith([4, 1, 5]),
+      cabinet: cabinetWith([3, 3]),
       options: { sort: 'byName', separateSizeClasses: true },
     })
     expect(plan.unplaced).toEqual([])
-    expect(plan.conflicts.filter((conflict) => conflict.type !== 'artist-split')).toEqual([
-      { type: 'size-mix', count: 1 },
-    ])
+    expect(keysIn(plan.slots[0].records)).toEqual(['1-1'])
+    expect(plan.conflicts).toEqual([{ type: 'size-mix', count: 1 }])
   })
 
   it('reports records back-filled onto an earlier shelf as out of order', () => {
@@ -470,10 +468,28 @@ describe('planCabinet', () => {
       cabinet: cabinetWith([10, 10]),
       options: { sort: 'chronological', separateSizeClasses: true },
     })
-    expect(plan.slots[0].sizeClass).toBe('small')
-    expect(plan.slots[1].sizeClass).toBe('12-inch')
-    expect(keysIn(plan.slots[0].records)).toEqual(['2-2', '4-4'])
-    expect(keysIn(plan.slots[1].records)).toEqual(['1-1', '3-3'])
+    expect(plan.slots[0].sizeClass).toBe('12-inch')
+    expect(plan.slots[1].sizeClass).toBe('7-inch')
+    expect(keysIn(plan.slots[0].records)).toEqual(['1-1', '3-3'])
+    expect(keysIn(plan.slots[1].records)).toEqual(['2-2', '4-4'])
+  })
+
+  it('files the sizes largest first, box sets after the 12" and every 10" before the 7"s', () => {
+    // One shelf for all of them: the order alone keeps each size together.
+    const releases = [
+      fakeRecord({ id: 1, artist: 'A', title: 'a7', formatText: 'Vinyl · 7"' }),
+      fakeRecord({ id: 2, artist: 'B', title: 'b10', formatText: 'Vinyl · 10"' }),
+      { ...fakeRecord({ id: 3, artist: 'C', title: 'cbox', formatText: 'Box Set / Vinyl · LP' }), formatNames: ['Box Set', 'Vinyl'] },
+      fakeRecord({ id: 4, artist: 'D', title: 'd7', formatText: 'Vinyl · 7"' }),
+      fakeRecord({ id: 5, artist: 'E', title: 'e12', formatText: 'Vinyl · LP' }),
+      fakeRecord({ id: 6, artist: 'F', title: 'f10', formatText: 'Vinyl · 10"' }),
+    ]
+    const plan = planCabinet({
+      releases,
+      cabinet: cabinetWith([20]),
+      options: { sort: 'chronological', separateSizeClasses: true },
+    })
+    expect(keysIn(plan.slots[0].records)).toEqual(['5-5', '3-3', '2-2', '6-6', '1-1', '4-4'])
   })
 
   it('keeps shelves in artist order when a shelf is added', () => {
@@ -498,20 +514,6 @@ describe('planCabinet', () => {
     ])
   })
 
-  it('starts a size-separated layout with the earliest class', () => {
-    const releases = [
-      fakeRecord({ id: 1, artist: 'B', title: 'b12', formatText: 'Vinyl · 12"' }),
-      fakeRecord({ id: 2, artist: 'A', title: 'a7', formatText: 'Vinyl · 7"' }),
-    ]
-    const plan = planCabinet({
-      releases,
-      cabinet: cabinetWith([10, 10]),
-      options: { sort: 'chronological', separateSizeClasses: true },
-    })
-    expect(keysIn(plan.slots[0].records)).toEqual(['2-2'])
-    expect(keysIn(plan.slots[1].records)).toEqual(['1-1'])
-  })
-
   it('reuses spare shelf space before leaving records unplaced', () => {
     const releases = [
       fakeRecord({ id: 1, artist: 'A', title: 'a', formatText: 'Vinyl · 12"' }),
@@ -530,13 +532,13 @@ describe('planCabinet', () => {
       options: { sort: 'chronological', separateSizeClasses: true },
     })
     expect(plan.unplaced).toEqual([])
-    // Three sizes on two shelves can't all be kept apart. The fewest share:
-    // the LPs and CDs share the first shelf, in order, and the singles keep
-    // the second to themselves. (Groups go by their first artist: A, O, S.)
+    // Three sizes on two shelves, and no two neighbouring sizes fit one shelf:
+    // the LPs, the singles and the CDs follow each other in order, the singles
+    // split over both shelves.
     const read = (index: number) => plan.slots[index].records.map((record) => record.display.title)
-    expect(read(0)).toEqual(['a', 'b', 'c', 'o12', 'o13', 'o14', 'o15'])
-    expect(read(1)).toEqual(['s4', 's5', 's6', 's7', 's8', 's9', 's10', 's11'])
-    expect(plan.conflicts).toEqual([{ type: 'size-mix', count: 1 }])
+    expect(read(0)).toEqual(['a', 'b', 'c', 's4', 's5', 's6', 's7', 's8'])
+    expect(read(1)).toEqual(['s9', 's10', 's11', 'o12', 'o13', 'o14', 'o15'])
+    expect(plan.conflicts).toEqual([{ type: 'size-mix', count: 2 }])
   })
 
   it('reports an artist split across slots', () => {
@@ -559,7 +561,7 @@ describe('planCabinet', () => {
     ]
     const options = { sort: 'chronological' as const, separateSizeClasses: true }
     const plan = planCabinet({ releases, cabinet: cabinetWith([10, 10]), options })
-    expect(plan.slots.map((slot) => slot.sizeClass)).toEqual(['12-inch', 'small'])
+    expect(plan.slots.map((slot) => slot.sizeClass)).toEqual(['12-inch', '7-inch'])
     expect(plan.conflicts).toEqual([])
 
     // Without the separation the same layout question is a real split.
