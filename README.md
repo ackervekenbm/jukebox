@@ -29,7 +29,7 @@ syncs your record cabinet across devices.
 
 - 🎛️ **Browse by artist or by date added.** Artists are filed the way a record shop does it ("The Menzingers" under *M*), and each artist's records are ordered by original release year or A–Z. Switch to the *Recent* timeline to see what you added each month.
 - 🔎 **Search, filters, saved views and folders.** Search by artist, title, genre, style, label or year, or filter by format, genre, style, label and year range. Save a search as a view such as "7-inch singles" or "90s techno", and open your Discogs folders from the bar at the top.
-- 🗄️ **Record cabinet planner.** Tell it your shelves and it files your collection onto them. Double LPs and gatefold sleeves count as two spaces, and 12" and 7" records can get shelves of their own. It warns when the shelves run out of room.
+- 🗄️ **Record cabinet planner.** Tell it your shelves and it files your collection onto them. Double LPs and gatefold sleeves count as two spaces, and 12", 10", 7" and box sets can get shelves of their own. It warns when the shelves run out of room.
 - 🎲 **Can't decide? Shuffle.** The random picker chooses from what's on screen and skips the records it picked recently.
 - 📀 **Every detail.** Original and pressing year, label and catalogue number, credits, tracklists and Discogs' estimate of what your collection is worth.
 - 📱 **Installable and offline.** Add it to your home screen. After the first fetch, your collection opens instantly, even without a connection.
@@ -111,7 +111,7 @@ The cabinet icon opens a planner for your physical shelves. Add shelves, set how
 - Shelves follow the main view's order: artists by filing name, and within each artist the same **Year** or **A–Z** order.
 - **Shelf space is counted realistically.** A double LP takes two spaces, and so does a gatefold sleeve. Gatefolds are found in the format details, or in the release notes, which are checked once in the background while the cabinet is open. The check understands English, German, French, Italian, Spanish, Dutch and Japanese. Records that take two spaces are marked `2×`.
 - **Tap a record** to open its details. There you can correct the gatefold call, or mark a copy as **on display** elsewhere so it doesn't need a shelf.
-- **Separate sizes** (optional) keeps 12" records and 7"/10" singles on shelves of their own. CDs and tapes form their own group.
+- **Separate sizes** (optional) gives each size shelves of its own, in this order: 12" records, box sets, 10", 7", then CDs and tapes.
 - **Warnings** appear when sizes have to share a shelf, an artist is split across shelves, records are out of order because shelves are nearly full, a shelf is over capacity, or records fit nowhere.
 - **Edit shelves** to change sizes or remove a shelf. **Undo** brings a removed shelf back.
 - The cabinet **syncs across your devices** through your Jukebox server. When the server or Discogs is busy or out of reach, changes stay on the device and sync by themselves once it answers again.

@@ -478,23 +478,15 @@ export function planCabinet(input: CabinetPlanInput): CabinetPlan {
   const byKey = new Map<string, DisplayRelease>()
   for (const display of releases) byKey.set(display.key, display)
 
-  // With sizes kept apart, each size is its own run, in the order of each run's
-  // first record, so the cabinet still starts with the earliest artist.
+  // With sizes kept apart, each size is its own run, in SIZE_CLASSES order.
   const groups = options.separateSizeClasses
-    ? SIZE_CLASSES.map((sizeClass, index) => ({
-        index,
-        records: sortKeyed(
+    ? SIZE_CLASSES.map((sizeClass) =>
+        sortKeyed(
           releases.filter((display) => (sizeOf.get(display.key) ?? 'other') === sizeClass),
           options.sort,
           artistKeys,
         ),
-      }))
-        .filter((group) => group.records.length > 0)
-        .sort(
-          (a, b) =>
-            compareSortedRecords(a.records[0], b.records[0], options.sort) || a.index - b.index,
-        )
-        .map((group) => group.records)
+      ).filter((group) => group.length > 0)
     : [sortKeyed(releases, options.sort, artistKeys)]
 
   const sequence = new Map(groups.flat().map((record, index) => [record.display.key, index]))
@@ -555,7 +547,7 @@ export function planCabinet(input: CabinetPlanInput): CabinetPlan {
     if (mixed.length > 0) conflicts.push({ type: 'size-mix', count: mixed.length })
   }
 
-  // With sizes kept apart, an artist's 12" and 7"/10" records are separate runs
+  // With sizes kept apart, an artist's 12" and 7" records are separate runs
   // by design; only a run that itself crosses shelves is a split.
   const runSlots = new Map<string, { artist: string; slots: Set<string> }>()
   for (const [key, slotId] of placements) {

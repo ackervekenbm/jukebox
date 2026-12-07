@@ -13,13 +13,16 @@
 import type { DisplayRelease } from './collection'
 
 /** Physical size buckets the planner keeps apart where it can. */
-export type SizeClass = '12-inch' | 'small' | 'other'
+export type SizeClass = '12-inch' | 'box-set' | '10-inch' | '7-inch' | 'other'
 
-export const SIZE_CLASSES: readonly SizeClass[] = ['12-inch', 'small', 'other']
+/** The order the size groups take on the shelves: largest first, other formats last. */
+export const SIZE_CLASSES: readonly SizeClass[] = ['12-inch', 'box-set', '10-inch', '7-inch', 'other']
 
 export const SIZE_CLASS_LABELS: Record<SizeClass, string> = {
   '12-inch': '12"',
-  small: '7" / 10"',
+  'box-set': 'Box sets',
+  '10-inch': '10"',
+  '7-inch': '7"',
   other: 'Other',
 }
 
@@ -78,7 +81,8 @@ function isVinyl(display: DisplayRelease): boolean {
  * a 3" CD or a 7" reel-to-reel tape is not a single. Discogs usually leaves the
  * size off an LP ("Vinyl · LP · Album"), so a vinyl format counts as 12" unless
  * it states a smaller size ("7\"", "10\""), and the largest vinyl format wins,
- * so an LP with a bonus 7" is still a 12". Releases without any vinyl (CD,
+ * so an LP with a bonus 7" is still a 12". A vinyl box set is a size of its
+ * own, kept off the regular records. Releases without any vinyl (CD,
  * cassette, file) are "other" and get their own shelf.
  */
 export function sizeClassOf(display: DisplayRelease): SizeClass {
@@ -90,8 +94,10 @@ export function sizeClassOf(display: DisplayRelease): SizeClass {
     if (largest === null || inches > largest) largest = inches
   }
   // Format text can be missing; fall back to the format names alone.
-  if (largest === null) return isVinyl(display) ? '12-inch' : 'other'
-  return largest >= 12 ? '12-inch' : 'small'
+  if (largest === null && !isVinyl(display)) return 'other'
+  if (display.formatNames.some((name) => name.trim().toLowerCase() === 'box set')) return 'box-set'
+  if (largest === null || largest >= 12) return '12-inch'
+  return largest >= 10 ? '10-inch' : '7-inch'
 }
 
 /**
