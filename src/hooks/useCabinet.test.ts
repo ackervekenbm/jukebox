@@ -664,7 +664,7 @@ describe('useCabinet', () => {
 
   it('uploads its copy to an empty server on a retry too', async () => {
     vi.spyOn(store, 'getCabinet').mockResolvedValue({ username: 'alice', doc: docWith('Mine'), revision: 5, dirty: false })
-    vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    const putSpy = vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
     vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: null, etag: '"r0"' })
     const pushSpy = vi
       .spyOn(syncApi, 'pushCabinet')
@@ -672,6 +672,9 @@ describe('useCabinet', () => {
       .mockResolvedValue({ doc: null, etag: '"r1"' })
     const { result } = renderHook(() => useIt())
     await waitFor(() => expect(result.current.status).toBe('error'))
+    // Not an edit: stored as one, it would win over a newer cabinet later.
+    expect(result.current.dirty).toBe(false)
+    expect(putSpy).not.toHaveBeenCalled()
     act(() => result.current.retry())
     await waitFor(() => expect(result.current.status).toBe('synced'))
     expect(pushSpy).toHaveBeenCalledTimes(2)

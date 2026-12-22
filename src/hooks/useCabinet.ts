@@ -360,8 +360,9 @@ export function useCabinet({
           setOverrides(rebased.sleeves ?? {})
           setOptions(optionsOf(rebased, DEFAULT_CABINET_OPTIONS))
           setDisplayedIds(displayedOf(rebased))
-          setRevision(remoteRevision)
-          setDirty(true)
+          // A clean copy keeps its revision until it is uploaded, so a retry
+          // still knows it from the starter cabinet.
+          if (stored.dirty) setRevision(remoteRevision)
           await push(rebased, remoteRevision)
           return
         }
