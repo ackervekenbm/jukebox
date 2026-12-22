@@ -93,6 +93,7 @@ function setState(cabinet: Cabinet, plan: CabinetPlan, overrides: Record<string,
     gatefoldScan: null,
     gatefoldScanError: null,
     status: 'synced',
+    ready: true,
     dirty: false,
     error: null,
     ...actions,
@@ -128,6 +129,17 @@ const shelfHeader = (name: string) => screen.getByRole('button', { name: new Reg
 const editShelves = () => fireEvent.click(screen.getByRole('button', { name: 'Edit shelves' }))
 
 describe('CabinetScreen', () => {
+  it('takes no edits until the cabinet has loaded', () => {
+    const cabinet = cabinetOf([75])
+    setState(cabinet, planOf(cabinet, []), { ready: false, status: 'loading' })
+    renderScreen()
+    for (const name of ['Add shelf', 'Edit shelves', 'A–Z']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled()
+    }
+    expect(screen.getByRole('switch')).toBeDisabled()
+    expect(screen.getByText('Checking the server…')).toBeInTheDocument()
+  })
+
   it('shows the cabinet, its shelves and how much they hold', () => {
     renderScreen()
 
