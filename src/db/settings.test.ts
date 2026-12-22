@@ -5,7 +5,7 @@
 // Copyright (C) 2025-2026 ackervekenbm
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearSettings, loadSettings, saveSettings } from './settings'
+import { loadSettings, saveSettings } from './settings'
 
 beforeEach(() => localStorage.clear())
 afterEach(() => localStorage.clear())
@@ -42,12 +42,6 @@ describe('settings persistence', () => {
     expect(loadSettings()?.theme).toBe('midnight')
   })
 
-  it('clears the stored settings', () => {
-    saveSettings({ username: 'alice', token: 'tok', theme: 'midnight' })
-    clearSettings()
-    expect(loadSettings()).toBeNull()
-  })
-
   it('does not throw when storage is blocked', () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('blocked', 'QuotaExceededError')
@@ -55,10 +49,5 @@ describe('settings persistence', () => {
     expect(() => saveSettings({ username: 'a', token: 'b', theme: 'midnight' })).not.toThrow()
     setItem.mockRestore()
 
-    const removeItem = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
-      throw new DOMException('blocked', 'SecurityError')
-    })
-    expect(() => clearSettings()).not.toThrow()
-    removeItem.mockRestore()
   })
 })

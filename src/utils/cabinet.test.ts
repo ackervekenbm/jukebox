@@ -401,11 +401,30 @@ describe('planCabinet', () => {
     expect(plan.conflicts).toEqual([])
   })
 
+  it('never fills a shelf beyond its capacity, however full the cabinet', () => {
+    // Records of one to three spaces, in three sizes.
+    const formatOf = (i: number) => ({ name: 'Vinyl', qty: String(1 + (i % 3)), descriptions: [['12"', '7"', '10"'][Math.floor(i / 3) % 3]] })
+    for (const separateSizeClasses of [true, false]) {
+      for (const capacities of [[1], [3, 1, 4], [7, 2, 7, 5]]) {
+        for (let count = 0; count <= 40; count += 5) {
+          const releases = Array.from({ length: count }, (_, i) =>
+            fakeRecord({ artist: `Artist ${(i * 7) % 11}`, title: `${i}`, formats: [formatOf(i)] }),
+          )
+          const plan = planCabinet({
+            releases,
+            cabinet: cabinetWith(capacities),
+            options: { sort: 'byName', separateSizeClasses },
+          })
+          for (const shelf of plan.slots) expect(shelf.used).toBeLessThanOrEqual(shelf.slot.capacity)
+        }
+      }
+    }
+  })
+
   it('labels every warning with shelves and records, in the singular when it is one', () => {
     expect(conflictLabel({ type: 'unplaced', count: 1 })).toBe('1 record without a shelf')
     expect(conflictLabel({ type: 'unplaced', count: 3 })).toBe('3 records without a shelf')
     expect(conflictLabel({ type: 'artist-split', artist: 'Abba' })).toBe('Abba split across shelves')
-    expect(conflictLabel({ type: 'over-capacity', slotId: 's', count: 2 })).toBe('2 spaces over capacity')
   })
 
   it('does not warn about mixed sizes when they are not kept apart', () => {

@@ -7,7 +7,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   DEFAULT_PREFERENCES,
-  clearPreferences,
   loadPreferences,
   savePreferences,
 } from './preferences'
@@ -36,13 +35,6 @@ describe('preferences', () => {
     expect(loadPreferences().groupPressings).toBe(false)
 
     localStorage.setItem(KEY, JSON.stringify({}))
-    expect(loadPreferences().groupPressings).toBe(false)
-  })
-
-  it('clears the key', () => {
-    savePreferences({ groupPressings: true })
-    clearPreferences()
-    expect(localStorage.getItem(KEY)).toBeNull()
     expect(loadPreferences().groupPressings).toBe(false)
   })
 })

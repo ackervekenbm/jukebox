@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2025-2026 ackervekenbm
 
-import { readJson, removeKey, writeJson } from './local'
+import { readJson, writeJson } from './local'
 
 const KEY = 'vinyl-vault:prefs'
 
@@ -26,8 +26,4 @@ export function loadPreferences(): Preferences {
 
 export function savePreferences(preferences: Preferences): void {
   writeJson(KEY, { groupPressings: Boolean(preferences.groupPressings) })
-}
-
-export function clearPreferences(): void {
-  removeKey(KEY)
 }

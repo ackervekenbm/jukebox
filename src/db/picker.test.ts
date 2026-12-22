@@ -7,7 +7,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   clampSkip,
-  clearPickerConfig,
   DEFAULT_SKIP,
   loadPickerConfig,
   MAX_SKIP,
@@ -56,12 +55,5 @@ describe('picker config (localStorage)', () => {
     expect(clampSkip(10.6)).toBe(11)
     expect(clampSkip(Number.NaN)).toBe(DEFAULT_SKIP)
     expect(clampSkip(Number.POSITIVE_INFINITY)).toBe(DEFAULT_SKIP)
-  })
-
-  it('removes the key on clear', () => {
-    savePickerConfig({ skip: 3 })
-    clearPickerConfig()
-    expect(localStorage.getItem(KEY)).toBeNull()
-    expect(loadPickerConfig()).toEqual({ skip: DEFAULT_SKIP })
   })
 })

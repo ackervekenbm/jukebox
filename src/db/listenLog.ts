@@ -65,17 +65,6 @@ export function logListen(username: string, releaseId: number): Promise<void> {
   return writeQueue as Promise<void>
 }
 
-/** Forgets one account's log (or every account's when no name is given). */
-export async function clearListenLog(username?: string): Promise<void> {
-  const write = async () => {
-    const db = await dbPromise
-    if (username) await db.delete(STORE, username)
-    else await db.clear(STORE)
-  }
-  writeQueue = writeQueue.then(write, write)
-  await writeQueue
-}
-
 /** How many picks are remembered for an account (storage diagnostics). */
 export async function countListenEntries(username: string): Promise<number> {
   const row = await readRow(username)

@@ -13,6 +13,7 @@ import {
   scanLocalStorage,
 } from './storage'
 import { release } from '../test/factories'
+import { clearAllLocalData } from '../db/wipe'
 
 describe('formatBytes', () => {
   it('renders plain bytes and orders of magnitude', () => {
@@ -91,9 +92,7 @@ describe('scanIndexedDb', () => {
 
 describe('gatherStorageStats', () => {
   it('aggregates every source without throwing', async () => {
-    const db = await import('../db/collection')
-    await db.clearMasterYears()
-    await db.clearReleaseDetails()
+    await clearAllLocalData()
 
     const stats = await gatherStorageStats('nobody')
     expect(stats.indexedDb.collection).toBeNull()

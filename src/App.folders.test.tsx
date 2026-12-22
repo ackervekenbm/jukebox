@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
-import { clearListenLog } from './db/listenLog'
+import { clearAllLocalData } from './db/wipe'
 import { artist, release } from './test/factories'
 import type { DiscogsCollectionFolder, DiscogsCollectionRelease } from './types/discogs'
 
@@ -74,12 +74,11 @@ async function renderApp() {
 }
 
 beforeEach(async () => {
-  localStorage.clear()
+  await clearAllLocalData()
   localStorage.setItem(
     SETTINGS_KEY,
     JSON.stringify({ username: 'alice', token: 'tok', theme: 'midnight' }),
   )
-  await clearListenLog()
 })
 
 afterEach(() => {

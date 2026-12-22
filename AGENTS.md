@@ -228,7 +228,7 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   the stored calls when an older client saves without the field.
   A last pass back-fills records that found no room into any
   space left, which can put them on an earlier shelf than their place in the
-  order. Conflicts: over-capacity, size-mix (one for the cabinet, only when
+  order. Conflicts: size-mix (one for the cabinet, only when
   sizes are kept apart), artist-split (per size run when sizes are kept
   apart), out-of-order (back-filled records) and unplaced. Layout is fully
   automatic — there are no manual pins; the only per-record call besides the
