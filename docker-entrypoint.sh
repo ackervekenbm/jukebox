@@ -1,6 +1,6 @@
 #!/bin/sh
+# Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2025-2026 ackervekenbm
 
 # Runs the app as the unprivileged `node` user (uid 1000) instead of root.
 #
