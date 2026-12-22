@@ -102,6 +102,8 @@ export async function fetchCollection(
   onProgress?.({ loaded: releases.length, total: first.pagination.items })
 
   for (let page = 2; page <= pages; page++) {
+    // Keeps a long run under Discogs' moving minute on its own: the budget
+    // assumes requests come back steadily, which a burst of pages breaks.
     await sleep(1100)
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
     const data = await requestPage(
@@ -207,7 +209,11 @@ async function requestJson<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   const maxRetries = 5
+  // Fewer than for a failed fetch: a 5xx that stays is rarely over in a minute.
+  const maxServerErrors = 3
   let attempt = 0
+  let serverErrors = 0
+  const backOff = (tries: number) => abortableSleep(1000 * 2 ** tries + Math.random() * 400, signal)
 
   for (;;) {
     let response: Response
@@ -218,10 +224,7 @@ async function requestJson<T>(
       // rejects (AbortError) but must be retried like any network failure.
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
       if (attempt >= maxRetries) throw new DiscogsError('Network error talking to Discogs.', 0)
-      attempt++
-      const wait = 1000 * 2 ** attempt + Math.random() * 400
-      await sleep(wait)
-      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+      await backOff(++attempt)
       continue
     }
 
@@ -232,6 +235,13 @@ async function requestJson<T>(
       // The budget saw the 429 and holds every caller (this one included)
       // for the pause Discogs asked for; the next attempt waits there.
       attempt++
+      continue
+    }
+
+    // A Discogs outage arrives as a 5xx, not as a failed fetch: the proxy
+    // answers 502 when it can't reach Discogs.
+    if (response.status >= 500 && ++serverErrors < maxServerErrors) {
+      await backOff(serverErrors)
       continue
     }
 

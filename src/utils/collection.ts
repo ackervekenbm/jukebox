@@ -6,7 +6,7 @@
 
 import type { DiscogsArtistRef, DiscogsCollectionRelease } from '../types/discogs'
 import type { MasterYears } from '../api/discogs'
-import { compareSortKeys, makeSortKey, sortLetter } from './sortName'
+import { compareSortKeys, foldText, makeSortKey, sortLetter } from './sortName'
 
 export interface DisplayRelease {
   key: string
@@ -200,7 +200,7 @@ export function filterReleases(
   options: FilterOptions,
   masterYears: MasterYears = {},
 ): DiscogsCollectionRelease[] {
-  const query = (options.query ?? '').trim().toLowerCase()
+  const query = foldText((options.query ?? '').trim())
   const format = (options.format ?? '').trim().toLowerCase()
   const genre = (options.genre ?? '').trim().toLowerCase()
   const style = (options.style ?? '').trim().toLowerCase()
@@ -227,9 +227,10 @@ export function filterReleases(
     }
     const originalYear = originalYearOf(release, masterYears)
     if (yearMin && originalYear < yearMin) return false
-    if (yearMax && originalYear > yearMax) return false
+    // An unknown year is 0, which would otherwise pass as "up to" any year.
+    if (yearMax && (originalYear <= 0 || originalYear > yearMax)) return false
     if (query) {
-      const haystack = [
+      const haystack = foldText([
         basic.title,
         ...(basic.artists ?? []).map((a) => a.name),
         ...(basic.genres ?? []),
@@ -237,9 +238,7 @@ export function filterReleases(
         ...(basic.labels ?? []).map((l) => l.name),
         String(basic.year ?? ''),
         String(originalYearOf(release, masterYears) || ''),
-      ]
-        .join('  ')
-        .toLowerCase()
+      ].join('  '))
       if (!haystack.includes(query)) return false
     }
     return true

@@ -26,6 +26,14 @@ export interface SyncProgress {
   total: number
 }
 
+/** Years are saved every so many answers: about twice a minute at the lookups' pace. */
+const SAVE_YEARS_EVERY = 25
+
+/** Full or broken browser storage only costs the local copy, never the sync. */
+function warnNotStored(err: unknown) {
+  console.warn('[collection] could not store the synced data', err)
+}
+
 interface UseCollectionResult {
   releases: DiscogsCollectionRelease[]
   folders: DiscogsCollectionFolder[]
@@ -121,7 +129,7 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
         releases: result.releases,
         items: result.items,
         folders,
-      })
+      }).catch(warnNotStored)
 
       const masterIds = [
         ...new Set(
@@ -139,6 +147,7 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
 
       if (missing.length > 0) {
         let mergedYears = { ...knownYears }
+        let unsaved = 0
         try {
           const fetched = await fetchMasterYears(
             missing,
@@ -152,6 +161,12 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
               // New object each time so the state change is picked up.
               mergedYears = { ...mergedYears, [id]: year }
               setMasterYearsState(mergedYears)
+              // A big collection takes an hour of lookups; keep what's in, so
+              // a closed tab picks up from here instead of starting over.
+              if (++unsaved >= SAVE_YEARS_EVERY) {
+                unsaved = 0
+                setMasterYears(mergedYears).catch(warnNotStored)
+              }
             },
           )
           mergedYears = { ...knownYears, ...fetched }
@@ -164,7 +179,7 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
 
         if (controller.signal.aborted) return
         setMasterYearsState(mergedYears)
-        await setMasterYears(mergedYears)
+        await setMasterYears(mergedYears).catch(warnNotStored)
       }
 
       if (controller.signal.aborted) return
@@ -181,6 +196,17 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
     }
   }, [])
 
+  /** Empties what the screens hold of an account's collection. */
+  const clear = useCallback(() => {
+    setReleases([])
+    setFolders([])
+    setMasterYearsState({})
+    setFetchedAt(null)
+    setStatus('idle')
+    setError(null)
+    setProgress(null)
+  }, [])
+
   const refresh = useCallback(() => {
     if (!account) return
     void load(account)
@@ -192,32 +218,20 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
     // collection back, then clear all of the app's browser storage.
     abortRef.current?.abort()
     await clearAllLocalData()
-    setReleases([])
-    setFolders([])
-    setMasterYearsState({})
-    setError(null)
-    setStatus('idle')
-  }, [account])
+    clear()
+  }, [account, clear])
 
   // Load on mount and when the account changes.
   useEffect(() => {
-    if (!account) {
-      // Reset all state when the account is cleared.
-      /* eslint-disable react-hooks/set-state-in-effect */
-      setReleases([])
-      setFolders([])
-      setMasterYearsState({})
-      setStatus('idle')
-      setError(null)
-      setProgress(null)
-      /* eslint-enable react-hooks/set-state-in-effect */
-      return
-    }
-    void load(account)
+    // Another account's records must never stay on screen while this one loads
+    // (or fails to); its own cached copy is back a moment later.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    clear()
+    if (account) void load(account)
     // Intentionally keyed on the account, not the whole settings object, so
     // preference-only changes (e.g. the UI theme) don't re-fetch the whole
     // collection. load() itself is stable.
-  }, [account, load])
+  }, [account, load, clear])
 
   return { releases, folders, masterYears, status, error, progress, fetchedAt, refresh, wipeCache }
 }
