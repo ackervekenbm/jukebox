@@ -10,12 +10,15 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { loadSettings } from './db/settings'
 import { applyTheme } from './theme'
+import { forgetBrokenCover } from './utils/storage'
 import './styles.css'
 
 const stored = loadSettings()
 if (stored) applyTheme(stored.theme)
 
 registerSW({ immediate: true })
+// Image errors don't bubble, so listen while they come down.
+document.addEventListener('error', forgetBrokenCover, true)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
