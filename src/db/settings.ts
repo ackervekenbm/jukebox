@@ -6,7 +6,7 @@
 
 import type { ThemeId } from '../theme'
 import { isThemeId } from '../theme'
-import { readJson, removeKey, writeJson } from './local'
+import { readJson, writeJson } from './local'
 
 export interface Settings {
   username: string
@@ -24,8 +24,4 @@ export function loadSettings(): Settings | null {
 
 export function saveSettings(settings: Settings): void {
   writeJson(KEY, settings)
-}
-
-export function clearSettings(): void {
-  removeKey(KEY)
 }

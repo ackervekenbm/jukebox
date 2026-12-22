@@ -36,12 +36,9 @@ export interface PlannedSlot {
   sizeClass: SizeClass | 'mixed' | null
   /** Shelf space used by the records, in capacity units. */
   used: number
-  /** How many capacity units the slot holds beyond its capacity. */
-  overCapacity: number
 }
 
 export type CabinetConflictType =
-  | 'over-capacity'
   | 'size-mix'
   | 'artist-split'
   | 'out-of-order'
@@ -49,7 +46,6 @@ export type CabinetConflictType =
 
 export interface CabinetConflict {
   type: CabinetConflictType
-  slotId?: string
   artist?: string
   count?: number
 }
@@ -528,16 +524,10 @@ export function planCabinet(input: CabinetPlanInput): CabinetPlan {
       // An empty shelf has no size, rather than a "mixed" one.
       sizeClass: classes.size === 0 ? null : classes.size === 1 ? [...classes][0] : 'mixed',
       used,
-      overCapacity: Math.max(0, used - slot.capacity),
     }
   })
 
   const conflicts: CabinetConflict[] = []
-  for (const plan of slotPlans) {
-    if (plan.overCapacity > 0) {
-      conflicts.push({ type: 'over-capacity', slotId: plan.slot.id, count: plan.overCapacity })
-    }
-  }
 
   // Mixed sizes only break the rule when the sizes are meant to be kept apart;
   // with that option off, mixing is the expected layout. One warning for the
@@ -583,8 +573,6 @@ export function planCabinet(input: CabinetPlanInput): CabinetPlan {
 
 export function conflictLabel(conflict: CabinetConflict): string {
   switch (conflict.type) {
-    case 'over-capacity':
-      return `${plural(conflict.count, 'space')} over capacity`
     case 'size-mix':
       return `Mixed sizes on ${plural(conflict.count, 'shelf', 'shelves')}`
     case 'artist-split':

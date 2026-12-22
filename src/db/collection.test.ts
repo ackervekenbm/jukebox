@@ -6,30 +6,23 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  clearMasterYears,
   clearReleaseDetails,
   countReleaseDetails,
   getCachedCollection,
   getCachedCollectionValue,
   getMasterYears,
   getReleaseTracklist,
-  removeCachedCollection,
-  removeCachedCollectionValue,
   setCachedCollection,
   setCachedCollectionValue,
   setMasterYears,
   setReleaseTracklist,
 } from './collection'
+import { clearAllLocalData } from './wipe'
 import { release } from '../test/factories'
 
 beforeEach(async () => {
   // Reset all stores so tests are independent.
-  await clearMasterYears()
-  await clearReleaseDetails()
-  await removeCachedCollection('alice')
-  await removeCachedCollection('bob')
-  await removeCachedCollectionValue('alice')
-  await removeCachedCollectionValue('bob')
+  await clearAllLocalData()
 })
 
 describe('collection store (fake IndexedDB)', () => {
@@ -48,27 +41,13 @@ describe('collection store (fake IndexedDB)', () => {
     expect(await getCachedCollection('bob')).toMatchObject({ username: 'bob' })
     expect(await getCachedCollection('nobody')).toBeUndefined()
   })
-
-  it('removes the cached collection', async () => {
-    await setCachedCollection('alice', {
-      username: 'alice',
-      fetchedAt: 1,
-      items: 0,
-      releases: [],
-      folders: [],
-    })
-    await removeCachedCollection('alice')
-    expect(await getCachedCollection('alice')).toBeUndefined()
-  })
 })
 
 describe('masterYears store', () => {
-  it('round-trips and resets to an empty object when absent', async () => {
+  it('round-trips, and is an empty object when absent', async () => {
     expect(await getMasterYears()).toEqual({})
     await setMasterYears({ 1: 1984, 2: null })
     expect(await getMasterYears()).toEqual({ 1: 1984, 2: null })
-    await clearMasterYears()
-    expect(await getMasterYears()).toEqual({})
   })
 })
 
@@ -101,15 +80,5 @@ describe('collectionValue store', () => {
 
     expect(await getCachedCollectionValue('alice')).toEqual({ value, fetchedAt: 100 })
     expect(await getCachedCollectionValue('bob')).toMatchObject({ fetchedAt: 200 })
-  })
-
-  it('removes the cached valuation for one account only', async () => {
-    await setCachedCollectionValue('alice', { value, fetchedAt: 1 })
-    await setCachedCollectionValue('bob', { value, fetchedAt: 1 })
-
-    await removeCachedCollectionValue('alice')
-
-    expect(await getCachedCollectionValue('alice')).toBeUndefined()
-    expect(await getCachedCollectionValue('bob')).toBeDefined()
   })
 })

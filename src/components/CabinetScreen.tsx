@@ -509,10 +509,9 @@ export function CabinetScreen({
                   ? SIZE_CLASS_LABELS[slot.sizeClass]
                   : null
               const mixedTag = slot.sizeClass === 'mixed' && options.separateSizeClasses
-              const overTag = slot.overCapacity > 0 ? `${plural(slot.overCapacity, 'space')} over` : null
               // Spoken as one phrase with pauses; the visible parts would otherwise
               // run together ("Shelf 12 of 75…" reads as shelf 12).
-              const headerLabel = [shelfName, fill, sizeTag, mixedTag && 'Mixed sizes', overTag]
+              const headerLabel = [shelfName, fill, sizeTag, mixedTag && 'Mixed sizes']
                 .filter(Boolean)
                 .join(', ')
               return (
@@ -537,7 +536,6 @@ export function CabinetScreen({
                     </span>
                     {sizeTag && <span className="cabinet-tag">{sizeTag}</span>}
                     {mixedTag && <span className="cabinet-tag warn">Mixed sizes</span>}
-                    {overTag && <span className="cabinet-tag danger">{overTag}</span>}
                     <span className="cabinet-slot-chevron">{isExpanded ? '▾' : '▸'}</span>
                   </button>
 

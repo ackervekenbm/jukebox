@@ -331,7 +331,6 @@
   color: var(--text-dim);
 }
 
-.cabinet-conflict.over-capacity,
 .cabinet-conflict.unplaced {
   border-color: var(--danger);
   color: var(--danger);
@@ -447,11 +446,6 @@
 .cabinet-conflict.out-of-order {
   border-color: var(--accent-text);
   color: var(--accent-text);
-}
-
-.cabinet-tag.danger {
-  border-color: var(--danger);
-  color: var(--danger);
 }
 
 /* One tappable row: art | title + artist | year, with the space mark under

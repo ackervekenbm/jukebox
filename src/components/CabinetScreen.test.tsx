@@ -58,7 +58,6 @@ function planOf(cabinet: Cabinet, shelves: Partial<PlannedSlot>[], rest: Partial
       records,
       sizeClass: records.length === 0 ? null : '12-inch',
       used,
-      overCapacity: Math.max(0, used - slot.capacity),
       ...shelf,
     } satisfies PlannedSlot
   })
@@ -265,12 +264,6 @@ describe('CabinetScreen', () => {
       expect(shelfHeader('Shelf 1')).toHaveTextContent('12"')
     })
 
-    it('says how far over capacity a shelf is', () => {
-      const cabinet = cabinetOf([1])
-      setState(cabinet, planOf(cabinet, [{ records: [onShelf(releases[0], 2), onShelf(releases[1])] }]))
-      renderScreen()
-      expect(within(shelfHeader('Shelf 1')).getByText('2 spaces over')).toBeInTheDocument()
-    })
   })
 
   describe('removing a shelf', () => {

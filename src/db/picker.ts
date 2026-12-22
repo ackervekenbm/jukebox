@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2025-2026 ackervekenbm
 
-import { readJson, removeKey, writeJson } from './local'
+import { readJson, writeJson } from './local'
 
 const KEY = 'vinyl-vault:picker'
 
@@ -35,8 +35,4 @@ export function loadPickerConfig(): PickerConfig {
 
 export function savePickerConfig(config: PickerConfig): void {
   writeJson(KEY, { skip: clampSkip(config.skip) })
-}
-
-export function clearPickerConfig(): void {
-  removeKey(KEY)
 }

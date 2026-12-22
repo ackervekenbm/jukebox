@@ -9,7 +9,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import * as listenLog from './db/listenLog'
-import { clearListenLog, getListenLog } from './db/listenLog'
+import { getListenLog } from './db/listenLog'
+import { clearAllLocalData } from './db/wipe'
 import { artist, release } from './test/factories'
 import type { DiscogsCollectionRelease } from './types/discogs'
 
@@ -91,11 +92,9 @@ async function renderApp() {
 }
 
 beforeEach(async () => {
-  // localStorage resets per test; the listen log lives in IndexedDB, which
-  // fake-indexeddb keeps for the whole file, so clear it explicitly.
-  localStorage.clear()
+  // fake-indexeddb keeps the listen log for the whole file.
+  await clearAllLocalData()
   seedSettings()
-  await clearListenLog()
 })
 afterEach(() => {
   localStorage.clear()

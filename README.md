@@ -112,7 +112,7 @@ The cabinet icon opens a planner for your physical shelves. Add shelves, set how
 - **Shelf space is counted realistically.** A double LP takes two spaces, and so does a gatefold sleeve. Gatefolds are found in the format details, or in the release notes, which are checked once in the background while the cabinet is open. The check understands English, German, French, Italian, Spanish, Dutch and Japanese. Records that take two spaces are marked `2×`.
 - **Tap a record** to open its details. There you can correct the gatefold call, or mark a copy as **on display** elsewhere so it doesn't need a shelf.
 - **Separate sizes** (optional) gives each size shelves of its own, in this order: 12" records, box sets, 10", 7", then CDs and tapes.
-- **Warnings** appear when sizes have to share a shelf, an artist is split across shelves, records are out of order because shelves are nearly full, a shelf is over capacity, or records fit nowhere.
+- **Warnings** appear when sizes have to share a shelf, an artist is split across shelves, records are out of order because shelves are nearly full, or records fit nowhere.
 - **Edit shelves** to change sizes or remove a shelf. **Undo** brings a removed shelf back.
 - The cabinet **syncs across your devices** through your Jukebox server. When the server or Discogs is busy or out of reach, changes stay on the device and sync by themselves once it answers again.
 

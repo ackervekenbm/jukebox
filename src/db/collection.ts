@@ -44,11 +44,6 @@ export async function setCachedCollection(username: string, entry: CachedCollect
   await db.put(STORE, entry, username)
 }
 
-export async function removeCachedCollection(username: string): Promise<void> {
-  const db = await dbPromise
-  await db.delete(STORE, username)
-}
-
 export async function getMasterYears(): Promise<MasterYears> {
   const db = await dbPromise
   const entry = await db.get(MASTER_STORE, MASTER_KEY)
@@ -58,11 +53,6 @@ export async function getMasterYears(): Promise<MasterYears> {
 export async function setMasterYears(years: MasterYears): Promise<void> {
   const db = await dbPromise
   await db.put(MASTER_STORE, years, MASTER_KEY)
-}
-
-export async function clearMasterYears(): Promise<void> {
-  const db = await dbPromise
-  await db.delete(MASTER_STORE, MASTER_KEY)
 }
 
 export async function getReleaseTracklist(releaseId: number): Promise<DiscogsTrack[] | undefined> {
@@ -99,11 +89,6 @@ export async function setReleaseNotes(releaseId: number, notes: string): Promise
   await db.put(SLEEVE_STORE, notes, releaseId)
 }
 
-export async function clearReleaseNotes(): Promise<void> {
-  const db = await dbPromise
-  await db.clear(SLEEVE_STORE)
-}
-
 export async function clearReleaseDetails(): Promise<void> {
   const db = await dbPromise
   await db.clear(DETAIL_STORE)
@@ -129,9 +114,4 @@ export async function setCachedCollectionValue(
 ): Promise<void> {
   const db = await dbPromise
   await db.put(VALUE_STORE, entry, username)
-}
-
-export async function removeCachedCollectionValue(username: string): Promise<void> {
-  const db = await dbPromise
-  await db.delete(VALUE_STORE, username)
 }

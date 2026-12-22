@@ -6,7 +6,6 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  clearListenLog,
   countListenEntries,
   getListenLog,
   getRecentListenIds,
@@ -14,9 +13,10 @@ import {
   MAX_LISTEN_ENTRIES,
 } from './listenLog'
 import { dbPromise, VERSION } from './database'
+import { clearAllLocalData } from './wipe'
 
 beforeEach(async () => {
-  await clearListenLog()
+  await clearAllLocalData()
 })
 
 describe('listenLog store (fake IndexedDB)', () => {
@@ -65,17 +65,5 @@ describe('listenLog store (fake IndexedDB)', () => {
     expect(await getRecentListenIds('alice', 0)).toEqual([])
     expect(await getRecentListenIds('alice', 99)).toEqual([3, 2, 1])
     expect(await countListenEntries('alice')).toBe(3)
-  })
-
-  it('clears one account or every account', async () => {
-    await logListen('alice', 1)
-    await logListen('bob', 2)
-
-    await clearListenLog('alice')
-    expect(await getListenLog('alice')).toEqual([])
-    expect(await getListenLog('bob')).toHaveLength(1)
-
-    await clearListenLog()
-    expect(await getListenLog('bob')).toEqual([])
   })
 })
