@@ -276,6 +276,11 @@ export function useCabinet({
   // it, then sends the latest local copy from the revision it saved.
   const inFlight = useRef(false)
   const queued = useRef(false)
+  // The account can change meanwhile; a waiting push belongs to the current one.
+  const latestPushOnce = useRef(pushOnce)
+  useEffect(() => {
+    latestPushOnce.current = pushOnce
+  }, [pushOnce])
   const push = useCallback(
     async (startDoc: CabinetDoc, startRevision: number): Promise<void> => {
       if (inFlight.current) {
@@ -287,7 +292,7 @@ export function useCabinet({
         await pushOnce(startDoc, startRevision)
         while (queued.current) {
           queued.current = false
-          await pushOnce(live.current.doc, live.current.revision)
+          await latestPushOnce.current(live.current.doc, live.current.revision)
         }
       } finally {
         inFlight.current = false
@@ -356,6 +361,7 @@ export function useCabinet({
           setOptions(optionsOf(rebased, DEFAULT_CABINET_OPTIONS))
           setDisplayedIds(displayedOf(rebased))
           setRevision(remoteRevision)
+          setDirty(true)
           await push(rebased, remoteRevision)
           return
         }

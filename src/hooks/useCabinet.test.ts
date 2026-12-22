@@ -623,6 +623,61 @@ describe('useCabinet', () => {
     expect(hers).toMatchObject({ dirty: true, doc: { cabinets: [{ name: 'Hers', slots: { length: 3 } }] } })
   })
 
+  it("stores another account's edit under that account while the old save is still running", async () => {
+    vi.useFakeTimers()
+    const rows: Record<string, store.CabinetRow> = {
+      alice: { username: 'alice', doc: docWith('Hers'), revision: 5, dirty: false },
+      bob: { username: 'bob', doc: docWith('His'), revision: 7, dirty: false },
+    }
+    vi.spyOn(store, 'getCabinet').mockImplementation(async (username) => rows[username])
+    vi.spyOn(store, 'putCabinet').mockImplementation(async (row) => {
+      rows[row.username] = row
+    })
+    vi.spyOn(syncApi, 'fetchCabinet').mockImplementation(async (token) =>
+      token === 'alice' ? { doc: docWith('Hers'), etag: '"r5"' } : { doc: docWith('His'), etag: '"r7"' },
+    )
+    const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockImplementation(async (token) => {
+      await new Promise((resolve) => setTimeout(resolve, 5000))
+      return { doc: null, etag: token === 'alice' ? '"r6"' : '"r8"' }
+    })
+    const { result, rerender } = renderHook((account: string) => useIt({ username: account, token: account }), {
+      initialProps: 'alice',
+    })
+    const editAndPush = async () => {
+      await act(async () => {})
+      act(() => void result.current.addSlot(10))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(PUSH_DEBOUNCE_MS)
+      })
+    }
+    await editAndPush()
+    rerender('bob')
+    await editAndPush()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+
+    expect(pushSpy.mock.calls.map(([token]) => token)).toEqual(['alice', 'bob'])
+    expect(rows.alice.doc.cabinets[0].name).toBe('Hers')
+    expect(rows.bob).toMatchObject({ dirty: false, revision: 8, doc: { cabinets: [{ name: 'His', slots: { length: 2 } }] } })
+  })
+
+  it('uploads its copy to an empty server on a retry too', async () => {
+    vi.spyOn(store, 'getCabinet').mockResolvedValue({ username: 'alice', doc: docWith('Mine'), revision: 5, dirty: false })
+    vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: null, etag: '"r0"' })
+    const pushSpy = vi
+      .spyOn(syncApi, 'pushCabinet')
+      .mockRejectedValueOnce(new syncApi.SyncError('refused', 401))
+      .mockResolvedValue({ doc: null, etag: '"r1"' })
+    const { result } = renderHook(() => useIt())
+    await waitFor(() => expect(result.current.status).toBe('error'))
+    act(() => result.current.retry())
+    await waitFor(() => expect(result.current.status).toBe('synced'))
+    expect(pushSpy).toHaveBeenCalledTimes(2)
+    expect(pushSpy.mock.lastCall?.[1].cabinets[0].name).toBe('Mine')
+  })
+
   it('stores a new edit even when the stored copy could not be read before', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(store, 'getCabinet').mockRejectedValue(new Error('storage hiccup'))
