@@ -10,7 +10,9 @@ import { closeDb } from './db'
 
 const app = createApp()
 
-const server = app.listen(port, host, () => {
+const server = app.listen(port, host, (err?: Error) => {
+  // Express calls this for a failed start too (port taken, no such address).
+  if (err) throw err
   console.info(`[jukebox] http://${host}:${port} (client + API)`)
 })
 
