@@ -107,7 +107,7 @@ export function ViewsPanel({
       if (!panelRef.current?.contains(target as Node)) onClose()
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && !event.defaultPrevented) onClose()
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -232,7 +232,10 @@ export function ViewsPanel({
                       value={renameDraft}
                       onChange={(event) => setRenameDraft(event.target.value)}
                       onKeyDown={(event) => {
-                        if (event.key === 'Escape') setEditingId(null)
+                        if (event.key !== 'Escape') return
+                        // Cancels the rename only; the panel stays open.
+                        event.preventDefault()
+                        setEditingId(null)
                       }}
                       maxLength={MAX_NAME_LENGTH}
                       aria-label={`Rename ${view.name}`}
