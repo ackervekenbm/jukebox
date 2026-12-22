@@ -242,7 +242,9 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   dirty, and a 409 rebase-and-retry when the server copy moved. Pushes run one
   at a time, and a push only marks the cabinet clean when no edit happened
   while it was in flight (an edit counter), so a quick second edit is never
-  lost; a reset ("Clear everything") makes a push still in flight drop its
+  lost. A device without a stored copy isn't `ready` until the server has
+  answered: it shows the starter cabinet, takes no edits and neither stores nor
+  pushes anything, so it can't replace the real one (#282). A reset ("Clear everything") makes a push still in flight drop its
   answer, so it can't write the cabinet back. A busy or unreachable server
   or Discogs (`SyncError.retryable`: no answer, 429, 5xx) leaves the status
   `offline` and tries the push or the first read again after `Retry-After`

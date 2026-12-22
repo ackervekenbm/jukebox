@@ -61,6 +61,10 @@
 
 /* Settings card: one row per setting, text on the left and its control on the right. */
 .cabinet-settings {
+  /* A fieldset: undo the browser's own spacing. */
+  margin: 0;
+  padding: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);

@@ -84,6 +84,12 @@ export interface UseCabinetResult {
   /** Why the release-notes scan stopped early, else null. */
   gatefoldScanError: string | null
   status: CabinetStatus
+  /**
+   * The cabinet on screen is really this account's. False on a device with no
+   * stored copy until the server has answered: what shows is only the starter
+   * cabinet, and an edit to it must not replace the one on the server.
+   */
+  ready: boolean
   dirty: boolean
   error: string | null
   addSlot: (capacity?: number) => void
@@ -121,6 +127,9 @@ export function useCabinet({
   const [pushRetry, setPushRetry] = useState<number | null>(null)
   const [reloadRetry, setReloadRetry] = useState<number | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
+  // Keyed by account, so switching never leaves the next one ready too early.
+  const [readyFor, setReadyFor] = useState<string | null>(null)
+  const ready = readyFor === username
 
   const {
     notes,
@@ -286,7 +295,12 @@ export function useCabinet({
     let cancelled = false
 
     void (async () => {
-      const stored = await getCabinet(username)
+      const editsAtStart = edits.current
+      // Unreadable browser storage counts as no stored copy: the server may have one.
+      const stored = await getCabinet(username).catch((err: unknown) => {
+        console.warn('[cabinet] could not read the stored copy', err)
+        return null
+      })
       if (cancelled) return
       if (stored) {
         setCabinets(cabinetsOf(stored.doc))
@@ -295,30 +309,34 @@ export function useCabinet({
         setDisplayedIds(displayedOf(stored.doc))
         setRevision(stored.revision)
         setDirty(stored.dirty)
+        setReadyFor(username)
       } else {
         setCabinets([defaultCabinet()])
         setOverrides({})
         setDisplayedIds([])
         setRevision(0)
         setDirty(false)
+        setReadyFor(null)
       }
 
       if (!token) {
         setStatus('local')
+        setReadyFor(username)
         return
       }
+      if (!stored) setStatus('loading')
 
       try {
         const remote = await fetchCabinet(token)
         if (cancelled) return
+        setReadyFor(username)
+        // Edited since: the edit is already on its way to the server (its push
+        // rebases on a newer copy), so this answer must not replace it.
+        if (stored && edits.current !== editsAtStart) return
         const remoteRevision = revisionFromEtag(remote.etag, 0)
 
-        if (!remote.doc) {
-          if (stored?.dirty) await push(rebaseCabinetDoc(stored.doc), stored.revision)
-          else setStatus('synced')
-          return
-        }
-        if (stored?.dirty) {
+        // Local edits win, and a server without a copy gets this device's.
+        if (stored && (stored.dirty || !remote.doc)) {
           const rebased = rebaseCabinetDoc({ ...stored.doc, cabinets: cabinetsOf(stored.doc) })
           setCabinets(rebased.cabinets)
           setOverrides(rebased.sleeves ?? {})
@@ -328,6 +346,12 @@ export function useCabinet({
           await push(rebased, remoteRevision)
           return
         }
+        if (!remote.doc) {
+          setStatus('synced')
+          return
+        }
+        // Edits to the starter cabinet were never this account's.
+        setDirty(false)
         // A copy saved before options synced gets this device's, once.
         if (!remote.doc.options) {
           const upgraded = rebaseCabinetDoc({ ...remote.doc, cabinets: cabinetsOf(remote.doc) })
@@ -367,13 +391,13 @@ export function useCabinet({
 
   // "Offline — will retry" means it: try the save or the first read again later.
   useEffect(() => {
-    if (pushRetry === null || !enabled) return
+    if (pushRetry === null || !enabled || !ready) return
     const timer = setTimeout(() => {
       setPushRetry(null)
       void push(live.current.doc, live.current.revision)
     }, pushRetry)
     return () => clearTimeout(timer)
-  }, [pushRetry, enabled, push])
+  }, [pushRetry, enabled, ready, push])
 
   useEffect(() => {
     if (reloadRetry === null || !enabled) return
@@ -385,17 +409,17 @@ export function useCabinet({
   }, [reloadRetry, enabled])
 
   useEffect(() => {
-    if (!dirty || !enabled) return
+    if (!dirty || !enabled || !ready) return
     const timer = setTimeout(() => {
       void push(live.current.doc, live.current.revision)
     }, PUSH_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [dirty, doc, enabled, push])
+  }, [dirty, doc, enabled, ready, push])
 
   useEffect(() => {
-    if (!dirty || !enabled || !username) return
+    if (!dirty || !enabled || !username || !ready) return
     persist(doc, revision, true)
-  }, [dirty, enabled, doc, revision, username, persist])
+  }, [dirty, enabled, doc, revision, username, ready, persist])
 
   const addSlot = useCallback((capacity?: number) => {
     setCabinets((current) => {
@@ -527,10 +551,15 @@ export function useCabinet({
   )
 
   const retry = useCallback(() => {
-    setDirty(true)
     setError(null)
+    if (!ready) {
+      // Nothing of this account's to push yet: read the server again.
+      setLoadAttempt((n) => n + 1)
+      return
+    }
+    setDirty(true)
     void push(live.current.doc, live.current.revision)
-  }, [push])
+  }, [push, ready])
 
   const reset = useCallback(async () => {
     resets.current++
@@ -544,6 +573,7 @@ export function useCabinet({
     setDisplayedIds([])
     setRevision(0)
     setDirty(false)
+    setReadyFor(null)
     setStatus('local')
     setError(null)
   }, [username])
@@ -558,6 +588,7 @@ export function useCabinet({
     gatefoldScan,
     gatefoldScanError,
     status,
+    ready,
     dirty,
     error,
     addSlot,

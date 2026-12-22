@@ -332,6 +332,147 @@ describe('useCabinet', () => {
     expect(result.current.status).toBe('synced')
   })
 
+  describe('before the first answer from the server', () => {
+    /** A device that has never held this cabinet, with the server still answering. */
+    async function newDevice(answer: () => Promise<syncApi.SyncSnapshot>) {
+      vi.useFakeTimers()
+      vi.spyOn(store, 'getCabinet').mockResolvedValue(null)
+      const putSpy = vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+      const fetchSpy = vi.spyOn(syncApi, 'fetchCabinet').mockImplementation(answer)
+      const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockResolvedValue({ doc: null, etag: '"r6"' })
+      const { result } = renderHook(() => useIt())
+      await act(async () => {})
+      return { result, putSpy, fetchSpy, pushSpy }
+    }
+
+    it('never pushes or stores the starter cabinet, whatever was edited', async () => {
+      const { result, putSpy, pushSpy } = await newDevice(
+        () => new Promise((resolve) => setTimeout(() => resolve({ doc: docWith('Real'), etag: '"r5"' }), 3000)),
+      )
+      expect(result.current.ready).toBe(false)
+      expect(result.current.status).toBe('loading')
+
+      act(() => result.current.toggleDisplayed(releases[0]))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2999)
+      })
+      expect(pushSpy).not.toHaveBeenCalled()
+      expect(putSpy).not.toHaveBeenCalled()
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(PUSH_DEBOUNCE_MS * 2)
+      })
+      expect(result.current.ready).toBe(true)
+      expect(result.current.cabinet.name).toBe('Real')
+      expect(pushSpy).not.toHaveBeenCalled()
+    })
+
+    it('waits out a busy server instead of pushing', async () => {
+      const { result, pushSpy } = await newDevice(() => Promise.reject(new syncApi.SyncError('busy', 429, 60_000)))
+      act(() => result.current.addSlot())
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(PUSH_DEBOUNCE_MS)
+      })
+      expect(result.current.ready).toBe(false)
+      expect(pushSpy).not.toHaveBeenCalled()
+    })
+
+    it('reads the server again on retry, rather than pushing', async () => {
+      const { result, fetchSpy, pushSpy } = await newDevice(() => Promise.reject(new syncApi.SyncError('refused', 401)))
+      expect(result.current.status).toBe('error')
+
+      fetchSpy.mockResolvedValue({ doc: docWith('Real'), etag: '"r5"' })
+      await act(async () => result.current.retry())
+
+      expect(result.current.cabinet.name).toBe('Real')
+      expect(result.current.error).toBeNull()
+      expect(pushSpy).not.toHaveBeenCalled()
+    })
+
+    it('still loads from the server when this browser cannot read its own copy', async () => {
+      vi.spyOn(store, 'getCabinet').mockRejectedValue(new Error('storage is broken'))
+      vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+      vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: docWith('Real'), etag: '"r5"' })
+      const { result } = renderHook(() => useIt())
+      await waitFor(() => expect(result.current.cabinet.name).toBe('Real'))
+    })
+
+    it('is ready at once on a device that has a stored copy', async () => {
+      vi.spyOn(store, 'getCabinet').mockResolvedValue({ username: 'alice', doc: docWith('Mine'), revision: 5, dirty: false })
+      vi.spyOn(syncApi, 'fetchCabinet').mockReturnValue(new Promise(() => {}))
+      const { result } = renderHook(() => useIt())
+      await waitFor(() => expect(result.current.ready).toBe(true))
+    })
+
+    it('is not ready on reopening when this browser stored nothing', async () => {
+      vi.spyOn(store, 'getCabinet').mockResolvedValue(null)
+      vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+      vi.spyOn(syncApi, 'fetchCabinet')
+        .mockResolvedValueOnce({ doc: docWith('Real'), etag: '"r5"' })
+        .mockReturnValue(new Promise(() => {}))
+      const { result, rerender } = renderHook((enabled: boolean) => useIt({ enabled }), { initialProps: true })
+      await waitFor(() => expect(result.current.ready).toBe(true))
+
+      rerender(false)
+      rerender(true)
+      await waitFor(() => expect(result.current.cabinet.name).toBe('Record Cabinet'))
+      expect(result.current.ready).toBe(false)
+    })
+
+    it('is not ready for another account until that one is loaded', async () => {
+      vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+      vi.spyOn(store, 'getCabinet').mockImplementation(async (username) =>
+        username === 'alice' ? { username, doc: docWith('Mine'), revision: 5, dirty: false } : null,
+      )
+      vi.spyOn(syncApi, 'fetchCabinet').mockReturnValue(new Promise(() => {}))
+      const { result, rerender } = renderHook((username: string) => useIt({ username }), { initialProps: 'alice' })
+      await waitFor(() => expect(result.current.ready).toBe(true))
+      rerender('bob')
+      expect(result.current.ready).toBe(false)
+    })
+  })
+
+  it('keeps an edit made while the server copy is being read', async () => {
+    vi.useFakeTimers()
+    const stored = docWith('Mine')
+    vi.spyOn(store, 'getCabinet').mockResolvedValue({ username: 'alice', doc: stored, revision: 5, dirty: false })
+    vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    vi.spyOn(syncApi, 'fetchCabinet').mockReturnValue(
+      new Promise((resolve) => setTimeout(() => resolve({ doc: stored, etag: '"r5"' }), 500)),
+    )
+    const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockResolvedValue({ doc: stored, etag: '"r6"' })
+
+    const { result } = renderHook(() => useIt())
+    await act(async () => {})
+    act(() => result.current.toggleDisplayed(releases[0]))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500)
+    })
+    expect(result.current.displayed).toEqual([releases[0]])
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PUSH_DEBOUNCE_MS)
+    })
+    expect(pushSpy).toHaveBeenCalledTimes(1)
+    expect(pushSpy.mock.calls[0][1].displayed).toEqual([releases[0].instanceId])
+    expect(result.current.status).toBe('synced')
+  })
+
+  it('uploads its copy to a server that has none, such as one with a fresh data folder', async () => {
+    const stored = docWith('Mine')
+    vi.spyOn(store, 'getCabinet').mockResolvedValue({ username: 'alice', doc: stored, revision: 5, dirty: false })
+    vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: null, etag: '"r0"' })
+    const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockResolvedValue({ doc: stored, etag: '"r1"' })
+
+    const { result } = renderHook(() => useIt())
+    await waitFor(() => expect(result.current.status).toBe('synced'))
+
+    expect(pushSpy).toHaveBeenCalledTimes(1)
+    expect(pushSpy.mock.calls[0][1].cabinets).toEqual(stored.cabinets)
+    expect(pushSpy.mock.calls[0][2]).toBe('"r0"')
+  })
+
   it('stays local when there is no token', async () => {
     vi.useFakeTimers()
     vi.spyOn(store, 'getCabinet').mockResolvedValue(null)

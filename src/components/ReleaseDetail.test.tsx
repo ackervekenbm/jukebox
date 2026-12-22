@@ -198,3 +198,21 @@ describe('ReleaseDetail on display', () => {
     expect(onToggle).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('ReleaseDetail cabinet calls', () => {
+  it('waits for the cabinet before it takes a sleeve or display call', () => {
+    render(
+      <ReleaseDetail
+        display={display}
+        token="tok"
+        onClose={vi.fn()}
+        onToggleDisplayed={vi.fn()}
+        onToggleGatefold={vi.fn()}
+        cabinetReady={false}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Gatefold' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'On display' })).toBeDisabled()
+    expect(screen.getAllByText('Your cabinet is still loading.')).toHaveLength(2)
+  })
+})

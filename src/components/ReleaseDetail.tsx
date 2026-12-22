@@ -26,6 +26,8 @@ interface ReleaseDetailProps {
   onNext?: () => void
   /** 1-based position within the open stack, for the "Pressing x of y" label. */
   position?: { index: number; total: number }
+  /** False until the cabinet has loaded; its toggles are disabled till then. */
+  cabinetReady?: boolean
   /** This copy is on display, out of the record cabinet. */
   displayed?: boolean
   /** Puts this copy on display or back in the cabinet; no toggle without it. */
@@ -39,6 +41,8 @@ interface ReleaseDetailProps {
   /** Re-rolls the random pick; no shuffle button without it. */
   onPickAnother?: () => void
 }
+
+const CABINET_LOADING = 'Your cabinet is still loading.'
 
 export interface RecentPick {
   id: number
@@ -55,6 +59,7 @@ export function ReleaseDetail({
   onPrev,
   onNext,
   position,
+  cabinetReady = true,
   displayed = false,
   onToggleDisplayed,
   gatefold = false,
@@ -194,12 +199,13 @@ export function ReleaseDetail({
                     className={`cabinet-sleeve-btn${gatefold ? ' active' : ''}`}
                     aria-pressed={gatefold}
                     aria-describedby="detail-gatefold-hint"
+                    disabled={!cabinetReady}
                     onClick={onToggleGatefold}
                   >
                     Gatefold
                   </button>
                   <span className="detail-display-hint" id="detail-gatefold-hint">
-                    {gatefoldSource}
+                    {cabinetReady ? gatefoldSource : CABINET_LOADING}
                   </span>
                 </div>
               )}
@@ -210,14 +216,17 @@ export function ReleaseDetail({
                     className={`cabinet-sleeve-btn${displayed ? ' active' : ''}`}
                     aria-pressed={displayed}
                     aria-describedby="detail-display-hint"
+                    disabled={!cabinetReady}
                     onClick={onToggleDisplayed}
                   >
                     On display
                   </button>
                   <span className="detail-display-hint" id="detail-display-hint">
-                    {displayed
-                      ? 'This copy needs no shelf. Press to put it back in the cabinet.'
-                      : 'Press if this copy is on display elsewhere, so it needs no shelf.'}
+                    {!cabinetReady
+                      ? CABINET_LOADING
+                      : displayed
+                        ? 'This copy needs no shelf. Press to put it back in the cabinet.'
+                        : 'Press if this copy is on display elsewhere, so it needs no shelf.'}
                   </span>
                 </div>
               )}
