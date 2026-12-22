@@ -243,6 +243,10 @@ describe('ViewsPanel', () => {
 
     expect(spies.onRename).not.toHaveBeenCalled()
     expect(viewRow('7-inch singles')).toBeInTheDocument()
+    // Only the rename is cancelled; a second Escape closes the panel.
+    expect(spies.onClose).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Escape}')
+    expect(spies.onClose).toHaveBeenCalledTimes(1)
   })
 
   it('confirms before deleting, and can be called off', async () => {
