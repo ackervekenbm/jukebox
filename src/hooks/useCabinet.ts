@@ -197,8 +197,8 @@ export function useCabinet({
     setDirty(true)
   }, [])
 
-  // "Clear everything" bumps this; a push that started before it must not
-  // write its answer back into the cleared cabinet.
+  // "Clear everything" and an account change bump this; a push that started
+  // before it must not write its answer into the cabinet that is there now.
   const resets = useRef(0)
 
   /**
@@ -273,6 +273,11 @@ export function useCabinet({
   // it, then sends the latest local copy from the revision it saved.
   const inFlight = useRef(false)
   const queued = useRef(false)
+  // The account can change meanwhile; a waiting push belongs to the current one.
+  const latestPushOnce = useRef(pushOnce)
+  useEffect(() => {
+    latestPushOnce.current = pushOnce
+  }, [pushOnce])
   const push = useCallback(
     async (startDoc: CabinetDoc, startRevision: number): Promise<void> => {
       if (inFlight.current) {
@@ -284,7 +289,7 @@ export function useCabinet({
         await pushOnce(startDoc, startRevision)
         while (queued.current) {
           queued.current = false
-          await pushOnce(live.current.doc, live.current.revision)
+          await latestPushOnce.current(live.current.doc, live.current.revision)
         }
       } finally {
         inFlight.current = false
@@ -352,7 +357,9 @@ export function useCabinet({
           setOverrides(rebased.sleeves ?? {})
           setOptions(optionsOf(rebased, DEFAULT_CABINET_OPTIONS))
           setDisplayedIds(displayedOf(rebased))
-          setRevision(remoteRevision)
+          // A clean copy keeps its revision until it is uploaded, so a retry
+          // still knows it from the starter cabinet.
+          if (stored.dirty) setRevision(remoteRevision)
           await push(rebased, remoteRevision)
           return
         }
@@ -399,6 +406,17 @@ export function useCabinet({
       cancelled = true
     }
   }, [enabled, username, token, persist, push, loadAttempt])
+
+  // Another account's saves stop here. Its unsynced edits stay in its own stored
+  // copy, for when it is back.
+  useEffect(
+    () => () => {
+      resets.current++
+      queued.current = false
+      setPushRetry(null)
+    },
+    [username],
+  )
 
   // Every opening waits for the server again: another device may have saved since.
   useEffect(() => {
@@ -570,14 +588,13 @@ export function useCabinet({
 
   const retry = useCallback(() => {
     setError(null)
-    if (!ready) {
-      // Nothing of this account's to push yet: read the server again.
+    if (!ready || !dirty) {
+      // No edits of this account to push: read the server again instead.
       setLoadAttempt((n) => n + 1)
       return
     }
-    setDirty(true)
     void push(live.current.doc, live.current.revision)
-  }, [push, ready])
+  }, [push, ready, dirty])
 
   const reset = useCallback(async () => {
     resets.current++
