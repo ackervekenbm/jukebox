@@ -471,6 +471,7 @@ describe('useCabinet', () => {
     const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockResolvedValue({ doc: stored, etag: '"r6"' })
 
     const { result } = renderHook(() => useIt())
+    await act(async () => {})
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SYNC_RETRY_MS)
     })
@@ -486,6 +487,61 @@ describe('useCabinet', () => {
     expect(pushSpy).toHaveBeenCalledTimes(1)
     expect(pushSpy.mock.calls[0][1].displayed).toEqual([releases[0].instanceId])
     expect(result.current.status).toBe('synced')
+  })
+
+  it('keeps the cabinet on screen when a later read finds browser storage broken', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(store, 'getCabinet')
+      .mockResolvedValueOnce({ username: 'alice', doc: docWith('Mine'), revision: 5, dirty: false })
+      .mockRejectedValue(new Error('storage is broken'))
+    vi.spyOn(syncApi, 'fetchCabinet').mockRejectedValue(new syncApi.SyncError('offline', 0))
+    const { result } = renderHook(() => useIt())
+    await act(async () => {})
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SYNC_RETRY_MS)
+    })
+    expect(syncApi.fetchCabinet).toHaveBeenCalledTimes(2)
+    expect(result.current.cabinet.name).toBe('Mine')
+  })
+
+  it('keeps an edit made while a later read waits for browser storage', async () => {
+    vi.useFakeTimers()
+    const row = { username: 'alice', doc: docWith('Mine'), revision: 5, dirty: false }
+    vi.spyOn(store, 'getCabinet')
+      .mockResolvedValueOnce(row)
+      .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(row), 100)))
+    vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    vi.spyOn(syncApi, 'fetchCabinet')
+      .mockRejectedValueOnce(new syncApi.SyncError('offline', 0))
+      .mockResolvedValue({ doc: docWith('Mine'), etag: '"r5"' })
+    const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockResolvedValue({ doc: null, etag: '"r6"' })
+    const { result } = renderHook(() => useIt())
+    // The re-read starts, and the edit lands before it is done.
+    await act(async () => {})
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SYNC_RETRY_MS)
+    })
+    act(() => result.current.toggleDisplayed(releases[0]))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100 + PUSH_DEBOUNCE_MS)
+    })
+    expect(result.current.displayed).toEqual([releases[0]])
+    expect(pushSpy.mock.lastCall?.[1].displayed).toEqual([releases[0].instanceId])
+  })
+
+  it('stores a new edit even when the stored copy could not be read before', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(store, 'getCabinet').mockRejectedValue(new Error('storage hiccup'))
+    const putSpy = vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: docWith('Real'), etag: '"r5"' })
+    vi.spyOn(syncApi, 'pushCabinet').mockRejectedValue(new syncApi.SyncError('offline', 0))
+    const { result } = renderHook(() => useIt())
+    await waitFor(() => expect(result.current.ready).toBe(true))
+    act(() => result.current.addSlot(30))
+    await waitFor(() => expect(putSpy).toHaveBeenCalled())
+    expect(putSpy.mock.lastCall?.[0]).toMatchObject({ dirty: true, revision: 5 })
+    expect(putSpy.mock.lastCall?.[0].doc.cabinets[0].slots).toHaveLength(2)
   })
 
   it('uploads its copy to a server that has none, such as one with a fresh data folder', async () => {

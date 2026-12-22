@@ -174,18 +174,19 @@ export function useCabinet({
   }, [sleeves])
 
   // Debounced pushes and retries read the live copies through this ref.
-  const live = useRef({ token, revision, doc })
+  const live = useRef({ token, revision, doc, dirty, ready })
   useEffect(() => {
-    live.current = { token, revision, doc }
-  }, [token, revision, doc])
+    live.current = { token, revision, doc, dirty, ready }
+  }, [token, revision, doc, dirty, ready])
 
-  // This browser's copy exists but couldn't be read: it may hold edits that
-  // never reached the server, so nothing is written over it.
+  // This browser's copy couldn't be read. It may hold edits that never reached
+  // the server, so the server's copy isn't written over it; a new edit is.
   const storedUnread = useRef(false)
 
   const persist = useCallback(
     (nextDoc: CabinetDoc, nextRevision: number, nextDirty: boolean) => {
-      if (!username || storedUnread.current) return
+      if (!username || (storedUnread.current && !nextDirty)) return
+      storedUnread.current = false
       void putCabinet({ username, doc: nextDoc, revision: nextRevision, dirty: nextDirty })
     },
     [username],
@@ -301,14 +302,20 @@ export function useCabinet({
 
     void (async () => {
       const editsAtStart = edits.current
-      storedUnread.current = false
-      const stored = await getCabinet(username).catch((err: unknown) => {
-        console.warn('[cabinet] could not read the stored copy', err)
-        storedUnread.current = true
-        return null
-      })
+      // Read again after being offline: what's on screen is the newest copy.
+      const onScreen = live.current.ready ? live.current : null
+      if (!onScreen) storedUnread.current = false
+      const stored =
+        onScreen ??
+        (await getCabinet(username).catch((err: unknown) => {
+          console.warn('[cabinet] could not read the stored copy', err)
+          storedUnread.current = true
+          return null
+        }))
       if (cancelled) return
-      if (stored) {
+      if (onScreen) {
+        // Nothing to restore.
+      } else if (stored) {
         setCabinets(cabinetsOf(stored.doc))
         setOverrides(stored.doc.sleeves ?? {})
         setOptions((current) => optionsOf(stored.doc, current))
