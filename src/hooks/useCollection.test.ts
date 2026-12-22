@@ -127,6 +127,38 @@ describe('useCollection', () => {
     expect(result.current.masterYears).toEqual({ 10: 1971 })
   })
 
+  it('saves years while they come in, so an interrupted lookup continues next time', async () => {
+    vi.mocked(db.getMasterYears).mockResolvedValue({ 900: 1971 })
+    vi.mocked(api.fetchMasterYears).mockImplementation((_ids, _token, _progress, _signal, onYear) => {
+      for (let id = 1; id <= 60; id++) onYear?.(id, 1980)
+      return new Promise(() => {})
+    })
+    const { result, unmount } = renderHook(() => useCollection(alice))
+    await waitFor(() => expect(Object.keys(result.current.masterYears)).toHaveLength(61))
+    unmount()
+
+    const saved = vi.mocked(db.setMasterYears).mock.lastCall?.[0] ?? {}
+    expect(Object.keys(saved).length).toBeGreaterThanOrEqual(51)
+    expect(saved).toMatchObject({ 900: 1971, 1: 1980, 50: 1980 })
+    expect(vi.mocked(db.setMasterYears).mock.calls.length).toBeLessThan(5)
+  })
+
+  it('finishes the sync when this browser cannot store the result', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(db.setCachedCollection).mockRejectedValue(new Error('storage full'))
+    vi.mocked(db.setMasterYears).mockRejectedValue(new Error('storage full'))
+    vi.mocked(api.fetchMasterYears).mockResolvedValue({ 10: 1980 })
+
+    const { result } = renderHook(() => useCollection(alice))
+    await waitFor(() => expect(result.current.masterYears).toEqual({ 10: 1980 }))
+    await synced(result)
+
+    expect(result.current.error).toBeNull()
+    expect(result.current.releases).toEqual(fresh)
+    expect(warn).toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
   it('reports a failed sync and keeps the cached collection on screen', async () => {
     vi.mocked(db.getCachedCollection).mockResolvedValue({
       username: 'alice',
@@ -187,5 +219,29 @@ describe('useCollection', () => {
     expect(clearAllLocalData).toHaveBeenCalled()
     expect(result.current.releases).toEqual([])
     expect(result.current.masterYears).toEqual({})
+  })
+
+  it("clears the previous account's collection when the account changes", async () => {
+    const { result, rerender } = renderHook((settings: Settings) => useCollection(settings), { initialProps: alice })
+    await synced(result)
+    expect(result.current.releases).toEqual(fresh)
+
+    vi.mocked(api.fetchFolders).mockRejectedValue(new Error('no such user'))
+    rerender({ ...alice, username: 'bob' })
+    await waitFor(() => expect(result.current.status).toBe('error'))
+
+    expect(result.current.releases).toEqual([])
+    expect(result.current.folders).toEqual([])
+    expect(result.current.fetchedAt).toBeNull()
+  })
+
+  it('forgets the last sync time with the rest', async () => {
+    const { result } = renderHook(() => useCollection(alice))
+    await synced(result)
+    expect(result.current.fetchedAt).not.toBeNull()
+
+    await act(() => result.current.wipeCache())
+
+    expect(result.current.fetchedAt).toBeNull()
   })
 })
