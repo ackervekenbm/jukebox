@@ -126,7 +126,13 @@ export async function fetchCabinet(token: string, signal?: AbortSignal): Promise
   const res = await syncFetch({ method: 'GET', token }, signal)
   const body = await readBody(res)
   if (!res.ok) throw failure(res, 'Could not read the synced cabinet')
-  return asSnapshot(body)
+  const snapshot = asSnapshot(body)
+  // Cut off, or not our server (a Wi-Fi login page): without a revision this
+  // must not pass for "the server has no cabinet".
+  if (parseEtag(snapshot.etag) === null) {
+    throw new SyncError("Can't read the server's answer. Trying again shortly.", 0)
+  }
+  return snapshot
 }
 
 /** Shown when a save is refused for its size; the cabinet stays on this device. */

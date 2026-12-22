@@ -85,9 +85,10 @@ export interface UseCabinetResult {
   gatefoldScanError: string | null
   status: CabinetStatus
   /**
-   * The cabinet on screen is really this account's. False on a device with no
-   * stored copy until the server has answered: what shows is only the starter
-   * cabinet, and an edit to it must not replace the one on the server.
+   * The cabinet can be edited. False from the moment it opens until the server
+   * has answered, as an edit to an outdated copy (or to the starter cabinet of
+   * a new device) would replace the newer one there. When the server can't be
+   * read, a stored copy can still be edited; the starter cabinet can't.
    */
   ready: boolean
   dirty: boolean
@@ -129,7 +130,7 @@ export function useCabinet({
   const [loadAttempt, setLoadAttempt] = useState(0)
   // Keyed by account, so switching never leaves the next one ready too early.
   const [readyFor, setReadyFor] = useState<string | null>(null)
-  const ready = readyFor === username
+  const ready = enabled && readyFor === username
 
   const {
     notes,
@@ -178,9 +179,13 @@ export function useCabinet({
     live.current = { token, revision, doc }
   }, [token, revision, doc])
 
+  // This browser's copy exists but couldn't be read: it may hold edits that
+  // never reached the server, so nothing is written over it.
+  const storedUnread = useRef(false)
+
   const persist = useCallback(
     (nextDoc: CabinetDoc, nextRevision: number, nextDirty: boolean) => {
-      if (!username) return
+      if (!username || storedUnread.current) return
       void putCabinet({ username, doc: nextDoc, revision: nextRevision, dirty: nextDirty })
     },
     [username],
@@ -296,9 +301,10 @@ export function useCabinet({
 
     void (async () => {
       const editsAtStart = edits.current
-      // Unreadable browser storage counts as no stored copy: the server may have one.
+      storedUnread.current = false
       const stored = await getCabinet(username).catch((err: unknown) => {
         console.warn('[cabinet] could not read the stored copy', err)
+        storedUnread.current = true
         return null
       })
       if (cancelled) return
@@ -309,14 +315,12 @@ export function useCabinet({
         setDisplayedIds(displayedOf(stored.doc))
         setRevision(stored.revision)
         setDirty(stored.dirty)
-        setReadyFor(username)
       } else {
         setCabinets([defaultCabinet()])
         setOverrides({})
         setDisplayedIds([])
         setRevision(0)
         setDirty(false)
-        setReadyFor(null)
       }
 
       if (!token) {
@@ -324,14 +328,14 @@ export function useCabinet({
         setReadyFor(username)
         return
       }
-      if (!stored) setStatus('loading')
+      setStatus((current) => (current === 'offline' ? current : 'loading'))
 
       try {
         const remote = await fetchCabinet(token)
         if (cancelled) return
         setReadyFor(username)
-        // Edited since: the edit is already on its way to the server (its push
-        // rebases on a newer copy), so this answer must not replace it.
+        // Edited since, while offline: that edit is on its way to the server
+        // (local wins), so this answer must not replace it.
         if (stored && edits.current !== editsAtStart) return
         const remoteRevision = revisionFromEtag(remote.etag, 0)
 
@@ -372,6 +376,7 @@ export function useCabinet({
         persist(remote.doc, remoteRevision, false)
       } catch (err) {
         if (cancelled) return
+        if (stored) setReadyFor(username)
         const delay = retryDelayFor(err)
         if (delay === null) {
           // Refused (a revoked token): retrying won't help, so say why.
@@ -388,6 +393,13 @@ export function useCabinet({
       cancelled = true
     }
   }, [enabled, username, token, persist, push, loadAttempt])
+
+  // Every opening waits for the server again: another device may have saved since.
+  useEffect(() => {
+    if (enabled) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReadyFor(null)
+  }, [enabled])
 
   // "Offline — will retry" means it: try the save or the first read again later.
   useEffect(() => {

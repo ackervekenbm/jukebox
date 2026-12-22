@@ -473,7 +473,9 @@ export default function App() {
           position={
             detail.stack ? { index: detail.stack.index + 1, total: detail.stack.pressings.length } : undefined
           }
-          cabinetReady={cabinet.ready}
+          cabinetState={
+            cabinet.ready ? 'ready' : cabinet.status === 'offline' || cabinet.status === 'error' ? 'unavailable' : 'loading'
+          }
           displayed={cabinet.displayed.some((record) => record.instanceId === selected.instanceId)}
           onToggleDisplayed={settings ? () => cabinet.toggleDisplayed(selected) : undefined}
           gatefold={isGatefold(selected, cabinet.sleeves)}

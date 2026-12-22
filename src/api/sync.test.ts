@@ -63,6 +63,13 @@ describe('revisionFromEtag', () => {
 })
 
 describe('fetchCabinet', () => {
+  it('never takes an unreadable answer for a server without a cabinet', async () => {
+    for (const body of ['<html>Sign in to the Wi-Fi</html>', '{"doc":', '{}']) {
+      mockFetch(() => new Response(body))
+      await expect(fetchCabinet('tok')).rejects.toMatchObject({ name: 'SyncError', retryable: true })
+    }
+  })
+
   it('reads the document with the bearer token', async () => {
     mockFetch(() => json({ username: 'alice', doc, etag: '"r4"' }))
 

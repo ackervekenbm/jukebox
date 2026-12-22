@@ -242,12 +242,14 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   dirty, and a 409 rebase-and-retry when the server copy moved. Pushes run one
   at a time, and a push only marks the cabinet clean when no edit happened
   while it was in flight (an edit counter), so a quick second edit is never
-  lost. A device without a stored copy isn't `ready` until the server has
-  answered: it shows the starter cabinet, takes no edits and neither stores nor
-  pushes anything, so it can't replace the real one (#282). A reset ("Clear everything") makes a push still in flight drop its
-  answer, so it can't write the cabinet back. A busy or unreachable server
-  or Discogs (`SyncError.retryable`: no answer, 429, 5xx) leaves the status
-  `offline` and tries the push or the first read again after `Retry-After`
+  lost. Each time it opens, the cabinet takes no edits (`ready`) until the
+  server has answered: an edit to an outdated copy, or to a new device's starter
+  cabinet, would replace the newer one there (#282). When that read fails a
+  stored copy can be edited, the starter cabinet can't. A reset ("Clear
+  everything") makes a push still in flight drop its answer, so it can't write
+  the cabinet back. A busy or unreachable server or Discogs
+  (`SyncError.retryable`: no answer, 429, 5xx) leaves the status `offline` and
+  tries the push or the first read again after `Retry-After`
   (else `SYNC_RETRY_MS`); a refused token (401) is an `error` and is not
   retried. Shelf ids are unique: the
   schema rejects duplicates and loading repairs

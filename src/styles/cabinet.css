@@ -73,6 +73,20 @@
   overflow: hidden;
 }
 
+/* Until the cabinet can be edited. A quick answer from the server shouldn't make
+   the controls blink, so they only dim when the wait lasts. */
+.cabinet-settings:disabled :is(button, .cabinet-switch),
+.cabinet-sleeve-btn:disabled {
+  opacity: 0.5;
+  animation: cabinet-wait 0.2s 0.4s backwards;
+}
+
+@keyframes cabinet-wait {
+  from {
+    opacity: 1;
+  }
+}
+
 .cabinet-setting {
   display: flex;
   align-items: center;

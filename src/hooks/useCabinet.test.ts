@@ -389,19 +389,45 @@ describe('useCabinet', () => {
       expect(pushSpy).not.toHaveBeenCalled()
     })
 
-    it('still loads from the server when this browser cannot read its own copy', async () => {
+    it('uses the server copy when this browser cannot read its own, without writing over that', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
       vi.spyOn(store, 'getCabinet').mockRejectedValue(new Error('storage is broken'))
-      vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+      const putSpy = vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
       vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: docWith('Real'), etag: '"r5"' })
       const { result } = renderHook(() => useIt())
       await waitFor(() => expect(result.current.cabinet.name).toBe('Real'))
+      expect(result.current.ready).toBe(true)
+      // It may hold edits that never reached the server.
+      expect(putSpy).not.toHaveBeenCalled()
     })
 
-    it('is ready at once on a device that has a stored copy', async () => {
+    it('shows a stored copy but takes no edits yet: another device may have saved a newer one', async () => {
+      vi.useFakeTimers()
       vi.spyOn(store, 'getCabinet').mockResolvedValue({ username: 'alice', doc: docWith('Mine'), revision: 5, dirty: false })
-      vi.spyOn(syncApi, 'fetchCabinet').mockReturnValue(new Promise(() => {}))
+      vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+      vi.spyOn(syncApi, 'fetchCabinet').mockReturnValue(
+        new Promise((resolve) => setTimeout(() => resolve({ doc: docWith('Newer'), etag: '"r20"' }), 3000)),
+      )
+      const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockResolvedValue({ doc: null, etag: '"r21"' })
       const { result } = renderHook(() => useIt())
-      await waitFor(() => expect(result.current.ready).toBe(true))
+      await act(async () => {})
+      expect(result.current.cabinet.name).toBe('Mine')
+      expect(result.current.ready).toBe(false)
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3000)
+      })
+      expect(result.current.cabinet.name).toBe('Newer')
+      expect(result.current.ready).toBe(true)
+      expect(pushSpy).not.toHaveBeenCalled()
+    })
+
+    it('takes edits to a stored copy when the server cannot be reached', async () => {
+      vi.spyOn(store, 'getCabinet').mockResolvedValue({ username: 'alice', doc: docWith('Mine'), revision: 5, dirty: false })
+      vi.spyOn(syncApi, 'fetchCabinet').mockRejectedValue(new syncApi.SyncError('offline', 0))
+      const { result } = renderHook(() => useIt())
+      await waitFor(() => expect(result.current.status).toBe('offline'))
+      expect(result.current.ready).toBe(true)
     })
 
     it('is not ready on reopening when this browser stored nothing', async () => {
@@ -424,7 +450,9 @@ describe('useCabinet', () => {
       vi.spyOn(store, 'getCabinet').mockImplementation(async (username) =>
         username === 'alice' ? { username, doc: docWith('Mine'), revision: 5, dirty: false } : null,
       )
-      vi.spyOn(syncApi, 'fetchCabinet').mockReturnValue(new Promise(() => {}))
+      vi.spyOn(syncApi, 'fetchCabinet')
+        .mockResolvedValueOnce({ doc: docWith('Mine'), etag: '"r5"' })
+        .mockReturnValue(new Promise(() => {}))
       const { result, rerender } = renderHook((username: string) => useIt({ username }), { initialProps: 'alice' })
       await waitFor(() => expect(result.current.ready).toBe(true))
       rerender('bob')
@@ -432,18 +460,20 @@ describe('useCabinet', () => {
     })
   })
 
-  it('keeps an edit made while the server copy is being read', async () => {
+  it('keeps an edit made while the server is read again after being offline', async () => {
     vi.useFakeTimers()
     const stored = docWith('Mine')
     vi.spyOn(store, 'getCabinet').mockResolvedValue({ username: 'alice', doc: stored, revision: 5, dirty: false })
     vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
-    vi.spyOn(syncApi, 'fetchCabinet').mockReturnValue(
-      new Promise((resolve) => setTimeout(() => resolve({ doc: stored, etag: '"r5"' }), 500)),
-    )
+    vi.spyOn(syncApi, 'fetchCabinet')
+      .mockRejectedValueOnce(new syncApi.SyncError('offline', 0))
+      .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve({ doc: stored, etag: '"r5"' }), 500)))
     const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockResolvedValue({ doc: stored, etag: '"r6"' })
 
     const { result } = renderHook(() => useIt())
-    await act(async () => {})
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SYNC_RETRY_MS)
+    })
     act(() => result.current.toggleDisplayed(releases[0]))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(500)
