@@ -200,8 +200,8 @@ export function useCabinet({
     setDirty(true)
   }, [])
 
-  // "Clear everything" bumps this; a push that started before it must not
-  // write its answer back into the cleared cabinet.
+  // "Clear everything" and an account change bump this; a push that started
+  // before it must not write its answer into the cabinet that is there now.
   const resets = useRef(0)
 
   /**
@@ -403,6 +403,17 @@ export function useCabinet({
     }
   }, [enabled, username, token, persist, push, loadAttempt])
 
+  // Another account's saves stop here. Its unsynced edits stay in its own stored
+  // copy, for when it is back.
+  useEffect(
+    () => () => {
+      resets.current++
+      queued.current = false
+      setPushRetry(null)
+    },
+    [username],
+  )
+
   // Every opening waits for the server again: another device may have saved since.
   useEffect(() => {
     if (enabled) return
@@ -573,14 +584,13 @@ export function useCabinet({
 
   const retry = useCallback(() => {
     setError(null)
-    if (!ready) {
-      // Nothing of this account's to push yet: read the server again.
+    if (!ready || !dirty) {
+      // No edits of this account to push: read the server again instead.
       setLoadAttempt((n) => n + 1)
       return
     }
-    setDirty(true)
     void push(live.current.doc, live.current.revision)
-  }, [push, ready])
+  }, [push, ready, dirty])
 
   const reset = useCallback(async () => {
     resets.current++

@@ -564,6 +564,65 @@ describe('useCabinet', () => {
     expect(result.current.cabinet.name).toBe('Unsynced')
   })
 
+  it('does not take a retry for an edit: a new token gets the newer cabinet', async () => {
+    vi.spyOn(store, 'getCabinet').mockResolvedValue({ username: 'alice', doc: docWith('Old'), revision: 5, dirty: false })
+    const putSpy = vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    const refused = new syncApi.SyncError('refused', 401)
+    vi.spyOn(syncApi, 'fetchCabinet').mockImplementation(async (token) => {
+      if (token === 'revoked') throw refused
+      return { doc: docWith('Newer'), etag: '"r9"' }
+    })
+    const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockRejectedValue(refused)
+    const { result, rerender } = renderHook((token: string) => useIt({ token }), { initialProps: 'revoked' })
+    await waitFor(() => expect(result.current.status).toBe('error'))
+    act(() => result.current.retry())
+    await waitFor(() => expect(syncApi.fetchCabinet).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(result.current.status).toBe('error'))
+
+    rerender('new')
+    await waitFor(() => expect(result.current.cabinet.name).toBe('Newer'))
+    expect(pushSpy).not.toHaveBeenCalled()
+    expect(putSpy).not.toHaveBeenCalledWith(expect.objectContaining({ dirty: true }))
+  })
+
+  it("never saves one account's cabinet as another's when switching during a save", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(store, 'getCabinet').mockImplementation(async (username) =>
+      username === 'alice' ? { username, doc: docWith('Hers'), revision: 5, dirty: false } : null,
+    )
+    const putSpy = vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    vi.spyOn(syncApi, 'fetchCabinet').mockImplementation(async (token) => {
+      if (token === 'alice') return { doc: docWith('Hers'), etag: '"r5"' }
+      await new Promise((resolve) => setTimeout(resolve, 8000))
+      return { doc: docWith('His'), etag: '"r7"' }
+    })
+    const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5000))
+      return { doc: null, etag: '"r6"' }
+    })
+    const { result, rerender } = renderHook((account: string) => useIt({ username: account, token: account }), {
+      initialProps: 'alice',
+    })
+    await act(async () => {})
+    // Two edits: the second waits behind a slow save.
+    for (let edit = 0; edit < 2; edit++) {
+      act(() => void result.current.addSlot(10))
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(PUSH_DEBOUNCE_MS)
+      })
+    }
+    rerender('bob')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000)
+    })
+
+    expect(pushSpy.mock.calls.map(([token]) => token)).toEqual(['alice'])
+    expect(result.current.cabinet.name).toBe('His')
+    // Hers keep both edits on this device, still to be synced.
+    const hers = putSpy.mock.calls.map(([row]) => row).filter((row) => row.username === 'alice').at(-1)
+    expect(hers).toMatchObject({ dirty: true, doc: { cabinets: [{ name: 'Hers', slots: { length: 3 } }] } })
+  })
+
   it('stores a new edit even when the stored copy could not be read before', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(store, 'getCabinet').mockRejectedValue(new Error('storage hiccup'))
