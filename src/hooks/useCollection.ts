@@ -196,6 +196,17 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
     }
   }, [])
 
+  /** Empties what the screens hold of an account's collection. */
+  const clear = useCallback(() => {
+    setReleases([])
+    setFolders([])
+    setMasterYearsState({})
+    setFetchedAt(null)
+    setStatus('idle')
+    setError(null)
+    setProgress(null)
+  }, [])
+
   const refresh = useCallback(() => {
     if (!account) return
     void load(account)
@@ -207,32 +218,20 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
     // collection back, then clear all of the app's browser storage.
     abortRef.current?.abort()
     await clearAllLocalData()
-    setReleases([])
-    setFolders([])
-    setMasterYearsState({})
-    setError(null)
-    setStatus('idle')
-  }, [account])
+    clear()
+  }, [account, clear])
 
   // Load on mount and when the account changes.
   useEffect(() => {
-    if (!account) {
-      // Reset all state when the account is cleared.
-      /* eslint-disable react-hooks/set-state-in-effect */
-      setReleases([])
-      setFolders([])
-      setMasterYearsState({})
-      setStatus('idle')
-      setError(null)
-      setProgress(null)
-      /* eslint-enable react-hooks/set-state-in-effect */
-      return
-    }
-    void load(account)
+    // Another account's records must never stay on screen while this one loads
+    // (or fails to); its own cached copy is back a moment later.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    clear()
+    if (account) void load(account)
     // Intentionally keyed on the account, not the whole settings object, so
     // preference-only changes (e.g. the UI theme) don't re-fetch the whole
     // collection. load() itself is stable.
-  }, [account, load])
+  }, [account, load, clear])
 
   return { releases, folders, masterYears, status, error, progress, fetchedAt, refresh, wipeCache }
 }

@@ -220,4 +220,28 @@ describe('useCollection', () => {
     expect(result.current.releases).toEqual([])
     expect(result.current.masterYears).toEqual({})
   })
+
+  it("clears the previous account's collection when the account changes", async () => {
+    const { result, rerender } = renderHook((settings: Settings) => useCollection(settings), { initialProps: alice })
+    await synced(result)
+    expect(result.current.releases).toEqual(fresh)
+
+    vi.mocked(api.fetchFolders).mockRejectedValue(new Error('no such user'))
+    rerender({ ...alice, username: 'bob' })
+    await waitFor(() => expect(result.current.status).toBe('error'))
+
+    expect(result.current.releases).toEqual([])
+    expect(result.current.folders).toEqual([])
+    expect(result.current.fetchedAt).toBeNull()
+  })
+
+  it('forgets the last sync time with the rest', async () => {
+    const { result } = renderHook(() => useCollection(alice))
+    await synced(result)
+    expect(result.current.fetchedAt).not.toBeNull()
+
+    await act(() => result.current.wipeCache())
+
+    expect(result.current.fetchedAt).toBeNull()
+  })
 })
