@@ -82,6 +82,28 @@ describe('fetchFolders', () => {
     await assertion
   })
 
+  it('rides out a short outage the proxy reports as a 5xx', async () => {
+    let calls = 0
+    mockFetch(() =>
+      ++calls < 3 ? json({ error: 'Discogs API is unreachable' }, 502) : json({ folders: [{ id: 1, name: 'All', count: 3 }] }),
+    )
+    const promise = fetchFolders('alice', 'tok')
+    await vi.runAllTimersAsync()
+    await expect(promise).resolves.toHaveLength(1)
+    expect(calls).toBe(3)
+  })
+
+  it('gives up on a 5xx that lasts, with what the server said', async () => {
+    mockFetch(() => json({ error: 'Discogs API is unreachable' }, 502))
+    const failed = expect(fetchFolders('alice', 'tok')).rejects.toMatchObject({
+      status: 502,
+      message: 'Discogs API is unreachable',
+    })
+    await vi.runAllTimersAsync()
+    await failed
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
   it('recovers from a 429 using Retry-After', async () => {
     let calls = 0
     mockFetch(() => {

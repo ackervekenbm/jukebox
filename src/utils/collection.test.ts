@@ -169,6 +169,21 @@ describe('filterReleases', () => {
     expect(ids({ ...DEFAULT_FILTERS, query: '', format: 'CD' })).toEqual([2, 3])
   })
 
+  it('finds accented names with or without the accents typed', () => {
+    const bjork = release({ id: 5, basic_information: { ...basic, title: 'Début', artists: [artist({ name: 'Björk' })] } })
+    const found = (query: string) => filterReleases([bjork], { ...DEFAULT_FILTERS, query }).length
+    expect(['bjork', 'Björk', 'BJÖRK', 'debut', 'De\u0301but'].map(found)).toEqual([1, 1, 1, 1, 1])
+    expect(found('bjirk')).toBe(0)
+  })
+
+  it('leaves records without a known year out of any year range', () => {
+    const undated = release({ id: 6, basic_information: { ...basic, year: 0, master_id: 0 } })
+    const count = (range: Partial<FilterOptions>) => filterReleases([undated], { ...DEFAULT_FILTERS, query: '', ...range }).length
+    expect(count({ yearMax: 1980 })).toBe(0)
+    expect(count({ yearMin: 1950 })).toBe(0)
+    expect(count({})).toBe(1)
+  })
+
   it('filters by year range using the basic year when no masters are known', () => {
     expect(ids({ ...DEFAULT_FILTERS, query: '', yearMin: 1970 })).toEqual([1, 2, 4])
     expect(ids({ ...DEFAULT_FILTERS, query: '', yearMax: 2000 })).toEqual([1, 3, 4])
