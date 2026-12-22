@@ -293,7 +293,8 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   `storage-` for Settings → Advanced, `cabinet-`, …); never reuse another
   screen's classes, or its rules leak in (#187, #193).
 - PWA via `vite-plugin-pwa`: app-shell precache + `album-art` runtime cache
-  (500 entries, 30-day expiry). `vite.config.ts`.
+  (500 entries, 30-day expiry; stale-while-revalidate, as cover answers are
+  opaque and a cached failure must be able to repair itself). `vite.config.ts`.
 
 ## Platform caveats (important)
 

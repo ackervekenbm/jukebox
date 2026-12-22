@@ -67,7 +67,11 @@ export default defineConfig({
         runtimeCaching: [
           {
             urlPattern: ({ url }) => /\.(png|jpe?g|webp|gif|avif)$/i.test(url.pathname),
-            handler: 'CacheFirst',
+            // Covers come without CORS headers, so a failed answer (0) can't be
+            // told from an image and may get cached: refreshing it in the
+            // background repairs it on the next view. That refresh is mostly
+            // free, as Discogs lets browsers keep covers for a year.
+            handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'album-art',
               expiration: {
