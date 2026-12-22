@@ -129,6 +129,7 @@ export function CabinetScreen({
     gatefoldScan,
     gatefoldScanError,
     status,
+    ready,
     error,
     addSlot,
     updateSlot,
@@ -312,7 +313,8 @@ export function CabinetScreen({
         </div>
 
         <div className="card-scroll">
-          <section className="cabinet-settings" aria-label="Cabinet settings">
+          {/* A disabled fieldset disables every control in it. */}
+          <fieldset className="cabinet-settings" aria-label="Cabinet settings" disabled={!ready}>
             <div className="cabinet-setting">
               <div className="cabinet-setting-text">
                 <span className="cabinet-setting-title" id="cabinet-order-title">
@@ -463,7 +465,7 @@ export function CabinetScreen({
                 </div>
               )}
             </div>
-          </section>
+          </fieldset>
 
           {error && (
             <div className="sync-banner error" role="alert">

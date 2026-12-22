@@ -26,6 +26,14 @@ export interface SyncProgress {
   total: number
 }
 
+/** Years are saved every so many answers: about twice a minute at the lookups' pace. */
+const SAVE_YEARS_EVERY = 25
+
+/** Full or broken browser storage only costs the local copy, never the sync. */
+function warnNotStored(err: unknown) {
+  console.warn('[collection] could not store the synced data', err)
+}
+
 interface UseCollectionResult {
   releases: DiscogsCollectionRelease[]
   folders: DiscogsCollectionFolder[]
@@ -121,7 +129,7 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
         releases: result.releases,
         items: result.items,
         folders,
-      })
+      }).catch(warnNotStored)
 
       const masterIds = [
         ...new Set(
@@ -139,6 +147,7 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
 
       if (missing.length > 0) {
         let mergedYears = { ...knownYears }
+        let unsaved = 0
         try {
           const fetched = await fetchMasterYears(
             missing,
@@ -152,6 +161,12 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
               // New object each time so the state change is picked up.
               mergedYears = { ...mergedYears, [id]: year }
               setMasterYearsState(mergedYears)
+              // A big collection takes an hour of lookups; keep what's in, so
+              // a closed tab picks up from here instead of starting over.
+              if (++unsaved >= SAVE_YEARS_EVERY) {
+                unsaved = 0
+                setMasterYears(mergedYears).catch(warnNotStored)
+              }
             },
           )
           mergedYears = { ...knownYears, ...fetched }
@@ -164,7 +179,7 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
 
         if (controller.signal.aborted) return
         setMasterYearsState(mergedYears)
-        await setMasterYears(mergedYears)
+        await setMasterYears(mergedYears).catch(warnNotStored)
       }
 
       if (controller.signal.aborted) return

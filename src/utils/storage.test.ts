@@ -6,6 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  forgetBrokenCover,
   formatBytes,
   gatherStorageStats,
   getStorageEstimate,
@@ -101,5 +102,28 @@ describe('gatherStorageStats', () => {
     expect(stats.origin).toBeNull() // jsdom has no navigator.storage
     expect(stats.persisted).toBeNull()
     expect(stats.caches).toBeNull()
+  })
+})
+
+describe('forgetBrokenCover', () => {
+  it('drops a cover that fails to show from the cache, so the next view fetches it again', async () => {
+    const drop = vi.fn().mockResolvedValue(true)
+    const open = vi.fn().mockResolvedValue({ delete: drop })
+    vi.stubGlobal('caches', { open })
+    document.addEventListener('error', forgetBrokenCover, true)
+    const img = document.body.appendChild(document.createElement('img'))
+    img.src = 'https://i.discogs.com/cover.jpeg'
+    const script = document.body.appendChild(document.createElement('script'))
+
+    script.dispatchEvent(new Event('error'))
+    img.dispatchEvent(new Event('error'))
+    await vi.waitFor(() => expect(drop).toHaveBeenCalledTimes(1))
+    expect(open).toHaveBeenCalledWith('album-art')
+    expect(drop).toHaveBeenCalledWith('https://i.discogs.com/cover.jpeg', { ignoreVary: true })
+
+    document.removeEventListener('error', forgetBrokenCover, true)
+    img.remove()
+    script.remove()
+    vi.unstubAllGlobals()
   })
 })

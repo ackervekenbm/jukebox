@@ -9,11 +9,16 @@ const ARTICLE_PATTERN = /^(a|an|the)\s+/i
 // Collapse punctuation/whitespace to a single space (digits and letters kept).
 const CLEAN_PATTERN = /[^\p{L}\p{N}]+/gu
 
-export function makeSortKey(name: string): string {
-  const normalized = name
+/** Lower case without accents ("Björk" → "bjork"), for sorting and searching alike. */
+export function foldText(text: string): string {
+  return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+}
+
+export function makeSortKey(name: string): string {
+  const normalized = foldText(name)
     .replace(CLEAN_PATTERN, ' ')
     .replace(/\s+/g, ' ')
     .trim()

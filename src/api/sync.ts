@@ -82,7 +82,7 @@ export class SyncConflictError extends SyncError {
 async function syncFetch(
   init: RequestInit & { token: string },
   signal?: AbortSignal,
-): Promise<Response> {
+): Promise<{ res: Response; body: Record<string, unknown> }> {
   const { token, ...rest } = init
   const controller = new AbortController()
   const onCallerAbort = () => controller.abort()
@@ -91,11 +91,13 @@ async function syncFetch(
   const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
 
   try {
-    return await fetch(SYNC_URL, {
+    const res = await fetch(SYNC_URL, {
       ...rest,
       signal: controller.signal,
       headers: { Authorization: `Discogs token=${token}`, ...rest.headers },
     })
+    // Read inside the timeout: a connection can also stall after the headers.
+    return { res, body: await readBody(res) }
   } catch (err) {
     if (signal?.aborted) throw err
     // No answer at all (offline, or the timeout above): worth trying again.
@@ -109,22 +111,26 @@ async function syncFetch(
 async function readBody(res: Response): Promise<Record<string, unknown>> {
   try {
     return (await res.json()) as Record<string, unknown>
-  } catch {
-    return {}
+  } catch (err) {
+    if (err instanceof SyntaxError) return {}
+    throw err
   }
 }
 
+/**
+ * The cabinet in an answer. Without a revision it was cut off or isn't from our
+ * server (a Wi-Fi login page), and must not pass for "saved" or "no cabinet".
+ */
 function asSnapshot(body: Record<string, unknown>): SyncSnapshot {
-  return {
-    doc: (body.doc ?? null) as CabinetDoc | null,
-    etag: typeof body.etag === 'string' ? body.etag : '',
+  if (typeof body.etag !== 'string' || parseEtag(body.etag) === null) {
+    throw new SyncError("Can't read the server's answer. Trying again shortly.", 0)
   }
+  return { doc: (body.doc ?? null) as CabinetDoc | null, etag: body.etag }
 }
 
 /** Reads the server's copy of the cabinet document. */
 export async function fetchCabinet(token: string, signal?: AbortSignal): Promise<SyncSnapshot> {
-  const res = await syncFetch({ method: 'GET', token }, signal)
-  const body = await readBody(res)
+  const { res, body } = await syncFetch({ method: 'GET', token }, signal)
   if (!res.ok) throw failure(res, 'Could not read the synced cabinet')
   return asSnapshot(body)
 }
@@ -143,7 +149,7 @@ export async function pushCabinet(
   etag: string,
   signal?: AbortSignal,
 ): Promise<SyncSnapshot> {
-  const res = await syncFetch(
+  const { res, body } = await syncFetch(
     {
       method: 'PUT',
       token,
@@ -152,7 +158,6 @@ export async function pushCabinet(
     },
     signal,
   )
-  const body = await readBody(res)
   if (res.status === 409) throw new SyncConflictError(asSnapshot(body))
   // The server (or a proxy in front of it) refused the body for its size. That
   // fails the same way on every retry, so say so instead of a generic failure.

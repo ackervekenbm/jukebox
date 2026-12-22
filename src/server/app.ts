@@ -132,7 +132,8 @@ export function createApp(): express.Express {
           const base = path.basename(filePath)
           if (NO_CACHE_FILES.includes(base)) {
             res.setHeader('Cache-Control', 'no-cache')
-          } else if (filePath.includes(`${path.sep}assets${path.sep}`) || filePath.includes(`${path.sep}icons${path.sep}`)) {
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            // Only these carry a content hash in their name.
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
           }
         },
