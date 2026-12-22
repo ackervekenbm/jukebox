@@ -145,7 +145,8 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   from `package.json`'s `license`.
 - `src/hooks/useCollection.ts` — load orchestration: stale-while-revalidate.
   Content-first: the release grid commits to the UI immediately; master-year
-  enrichment runs in the background and streams in as each year arrives.
+  enrichment runs in the background and streams in as each year arrives, saved
+  every 25 answers so an interrupted run continues next time.
 - `src/api/discogs.ts` — raw Discogs calls, ~60 req/min budget. Every call
   goes through the shared `discogsBudget` (`src/api/rateLimit.ts`): it reads
   `X-Discogs-Ratelimit-Remaining` from each answer, estimates how much of the
@@ -293,8 +294,9 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   `storage-` for Settings → Advanced, `cabinet-`, …); never reuse another
   screen's classes, or its rules leak in (#187, #193).
 - PWA via `vite-plugin-pwa`: app-shell precache + `album-art` runtime cache
-  (500 entries, 30-day expiry; stale-while-revalidate, as cover answers are
-  opaque and a cached failure must be able to repair itself). `vite.config.ts`.
+  (500 entries, 30-day expiry). `vite.config.ts`. Cover answers are opaque, so a
+  failed one can get cached too; `forgetBrokenCover` (`src/utils/storage.ts`)
+  drops a cover that doesn't show, and the next view fetches it again.
 
 ## Platform caveats (important)
 

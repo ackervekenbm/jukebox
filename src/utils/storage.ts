@@ -207,6 +207,20 @@ export async function clearAlbumArtCache(): Promise<boolean> {
   }
 }
 
+/**
+ * Drops a cover that failed to show from the cache. Discogs sends covers without
+ * CORS headers, so the service worker can't tell an error from an image and may
+ * have cached one; without it the next view asks Discogs again.
+ */
+export function forgetBrokenCover(event: Event): void {
+  if (!(event.target instanceof HTMLImageElement)) return
+  const { src } = event.target
+  void cacheStorage()
+    ?.open('album-art')
+    .then((cache) => cache.delete(src, { ignoreVary: true }))
+    .catch(() => {})
+}
+
 /* -------------------------------------------------------------------------- */
 /*  localStorage                                                               */
 /* -------------------------------------------------------------------------- */
