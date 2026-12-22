@@ -145,7 +145,8 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   from `package.json`'s `license`.
 - `src/hooks/useCollection.ts` — load orchestration: stale-while-revalidate.
   Content-first: the release grid commits to the UI immediately; master-year
-  enrichment runs in the background and streams in as each year arrives.
+  enrichment runs in the background and streams in as each year arrives, saved
+  every 25 answers so an interrupted run continues next time.
 - `src/api/discogs.ts` — raw Discogs calls, ~60 req/min budget. Every call
   goes through the shared `discogsBudget` (`src/api/rateLimit.ts`): it reads
   `X-Discogs-Ratelimit-Remaining` from each answer, estimates how much of the
@@ -242,10 +243,14 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   dirty, and a 409 rebase-and-retry when the server copy moved. Pushes run one
   at a time, and a push only marks the cabinet clean when no edit happened
   while it was in flight (an edit counter), so a quick second edit is never
-  lost; a reset ("Clear everything") makes a push still in flight drop its
-  answer, so it can't write the cabinet back. A busy or unreachable server
-  or Discogs (`SyncError.retryable`: no answer, 429, 5xx) leaves the status
-  `offline` and tries the push or the first read again after `Retry-After`
+  lost. Each time it opens, the cabinet takes no edits (`ready`) until the
+  server has answered: an edit to an outdated copy, or to a new device's starter
+  cabinet, would replace the newer one there (#282). When that read fails a
+  stored copy can be edited, the starter cabinet can't. A reset ("Clear
+  everything") makes a push still in flight drop its answer, so it can't write
+  the cabinet back. A busy or unreachable server or Discogs
+  (`SyncError.retryable`: no answer, 429, 5xx) leaves the status `offline` and
+  tries the push or the first read again after `Retry-After`
   (else `SYNC_RETRY_MS`); a refused token (401) is an `error` and is not
   retried. Shelf ids are unique: the
   schema rejects duplicates and loading repairs

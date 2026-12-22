@@ -65,7 +65,9 @@ Two consequences worth remembering:
 - Each browser keeps its own copy of the cabinet and syncs it to the server.
   When two devices edit at once, the one saving its edits wins (*local wins*).
   A device with cabinet edits it hasn't synced yet pushes them when it next
-  opens the cabinet, even over a [restored](#restore) server copy.
+  opens the cabinet, even over a [restored](#restore) server copy. A server
+  with no cabinet yet (a fresh data folder) gets the copy of the first device
+  that opens it.
 
 ## Health and monitoring
 

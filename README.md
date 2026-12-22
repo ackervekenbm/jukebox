@@ -96,7 +96,7 @@ from the screenshots, so nothing goes over the network. The demo commands assume
 <details>
 <summary><strong>Finding things: search, filters, saved views, folders</strong></summary>
 
-- **Search** covers artist, title, genre, style, label and year. **Filters** for format, genre, style, label and year range only offer values from your own collection.
+- **Search** covers artist, title, genre, style, label and year, and ignores accents (`bjork` finds **Björk**). **Filters** for format, genre, style, label and year range only offer values from your own collection.
 - **Saved views** store a search and its filters under a name, so one tap brings them back. Each view shows how many records it matches right now. Change the search or filters and the view is marked as changed, with one-tap **update** or **revert**.
 - **Folders.** Pick a Discogs folder (or **All**) and the search, filters, totals and grid follow it. The whole collection is fetched once, so switching folders is instant.
 - When nothing matches, one tap clears the search and filters.

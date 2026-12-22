@@ -63,6 +63,13 @@ describe('revisionFromEtag', () => {
 })
 
 describe('fetchCabinet', () => {
+  it('never takes an unreadable answer for a server without a cabinet', async () => {
+    for (const body of ['<html>Sign in to the Wi-Fi</html>', '{"doc":', '{}']) {
+      mockFetch(() => new Response(body))
+      await expect(fetchCabinet('tok')).rejects.toMatchObject({ name: 'SyncError', retryable: true })
+    }
+  })
+
   it('reads the document with the bearer token', async () => {
     mockFetch(() => json({ username: 'alice', doc, etag: '"r4"' }))
 
@@ -151,6 +158,26 @@ describe('pushCabinet', () => {
 })
 
 describe('what a failed sync means', () => {
+  it('never takes an unreadable answer for a saved cabinet', async () => {
+    mockFetch(() => new Response('<html>Sign in to the Wi-Fi</html>'))
+    await expect(pushCabinet('tok', doc, '"r1"')).rejects.toMatchObject({ name: 'SyncError', retryable: true })
+  })
+
+  it('gives up on an answer that stalls after its headers', async () => {
+    vi.useFakeTimers()
+    try {
+      mockFetch((_url, init) => new Response(new ReadableStream({
+        start: (body) => init?.signal?.addEventListener('abort', () => body.error(new DOMException('Aborted', 'AbortError'))),
+      })))
+      const settled = vi.fn()
+      fetchCabinet('tok').catch(settled)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(settled).toHaveBeenCalledWith(expect.objectContaining({ name: 'SyncError', retryable: true }))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('asks the user to check a refused token, and does not retry it', async () => {
     mockFetch(() => json({ error: 'Discogs authentication failed' }, 401))
 

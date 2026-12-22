@@ -61,12 +61,30 @@
 
 /* Settings card: one row per setting, text on the left and its control on the right. */
 .cabinet-settings {
+  /* A fieldset: undo the browser's own spacing. */
+  margin: 0;
+  padding: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg-elevated);
   overflow: hidden;
+}
+
+/* Until the cabinet can be edited. A quick answer from the server shouldn't make
+   the controls blink, so they only dim when the wait lasts. */
+.cabinet-settings:disabled :is(button, .cabinet-switch),
+.cabinet-sleeve-btn:disabled {
+  opacity: 0.5;
+  animation: cabinet-wait 0.2s 0.4s backwards;
+}
+
+@keyframes cabinet-wait {
+  from {
+    opacity: 1;
+  }
 }
 
 .cabinet-setting {
