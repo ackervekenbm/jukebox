@@ -307,7 +307,7 @@ export function useCabinet({
       if (!onScreen) storedUnread.current = false
       const stored =
         onScreen ??
-        (await getCabinet(username).catch((err: unknown) => {
+        (await getCabinet(username).catch(() => getCabinet(username)).catch((err: unknown) => {
           console.warn('[cabinet] could not read the stored copy', err)
           storedUnread.current = true
           return null
@@ -340,14 +340,16 @@ export function useCabinet({
       try {
         const remote = await fetchCabinet(token)
         if (cancelled) return
+        setReloadRetry(null)
         setReadyFor(username)
         // Edited since, while offline: that edit is on its way to the server
         // (local wins), so this answer must not replace it.
         if (stored && edits.current !== editsAtStart) return
         const remoteRevision = revisionFromEtag(remote.etag, 0)
 
-        // Local edits win, and a server without a copy gets this device's.
-        if (stored && (stored.dirty || !remote.doc)) {
+        // Local edits win, and a server without a copy gets this device's, but
+        // not a starter cabinet nobody touched (never synced: revision 0).
+        if (stored && (stored.dirty || (!remote.doc && stored.revision > 0))) {
           const rebased = rebaseCabinetDoc({ ...stored.doc, cabinets: cabinetsOf(stored.doc) })
           setCabinets(rebased.cabinets)
           setOverrides(rebased.sleeves ?? {})

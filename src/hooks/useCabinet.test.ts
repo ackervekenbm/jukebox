@@ -530,6 +530,40 @@ describe('useCabinet', () => {
     expect(pushSpy.mock.lastCall?.[1].displayed).toEqual([releases[0].instanceId])
   })
 
+  it('never uploads the untouched starter cabinet, also when a planned re-read is left over', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(store, 'getCabinet').mockResolvedValue(null)
+    const fetchSpy = vi
+      .spyOn(syncApi, 'fetchCabinet')
+      .mockRejectedValueOnce(new syncApi.SyncError('offline', 0))
+      .mockResolvedValue({ doc: null, etag: '"r0"' })
+    const pushSpy = vi.spyOn(syncApi, 'pushCabinet').mockResolvedValue({ doc: null, etag: '"r1"' })
+    const { result, rerender } = renderHook((enabled: boolean) => useIt({ enabled }), { initialProps: true })
+    await act(async () => {})
+    // Closed and opened again before the re-read is due.
+    rerender(false)
+    rerender(true)
+    await act(async () => {})
+    expect(result.current.ready).toBe(true)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SYNC_RETRY_MS * 2)
+    })
+    expect(pushSpy).not.toHaveBeenCalled()
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('tries once more when browser storage fails to answer', async () => {
+    const mine = docWith('Unsynced')
+    vi.spyOn(store, 'getCabinet')
+      .mockRejectedValueOnce(new Error('storage hiccup'))
+      .mockResolvedValue({ username: 'alice', doc: mine, revision: 5, dirty: true })
+    vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: docWith('Older'), etag: '"r5"' })
+    vi.spyOn(syncApi, 'pushCabinet').mockResolvedValue({ doc: mine, etag: '"r6"' })
+    const { result } = renderHook(() => useIt())
+    await waitFor(() => expect(result.current.status).toBe('synced'))
+    expect(result.current.cabinet.name).toBe('Unsynced')
+  })
+
   it('stores a new edit even when the stored copy could not be read before', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(store, 'getCabinet').mockRejectedValue(new Error('storage hiccup'))
