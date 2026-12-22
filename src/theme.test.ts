@@ -1,9 +1,6 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 ackervekenbm
-
 import { afterEach, describe, expect, it } from 'vitest'
 import { applyTheme, isThemeId, THEMES, THEME_IDS } from './theme'
 

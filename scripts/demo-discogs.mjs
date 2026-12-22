@@ -1,9 +1,6 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 ackervekenbm
-
 /**
  * A stand-in for the Discogs API with an invented collection and generated
  * cover art, for demos and README screenshots. Nothing here is a real record.
