@@ -11,8 +11,10 @@ Jukebox runs as **one Node process**. That process does three jobs:
    error instead of a request it can retry.
 
 Everything else (collection, tracklists, cached years, listen log, saved views,
-settings) lives in the browser. The server only stores the cabinet layout, per
-Discogs account; that layout does include which releases sit on which shelf.
+settings) lives in the browser. The server only stores the cabinet, per Discogs
+account: its shelves and layout options, your gatefold corrections and which
+copies are on display. Which record goes on which shelf is worked out on each
+device.
 
 ## Which route?
 

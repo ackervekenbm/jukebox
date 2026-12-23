@@ -346,9 +346,10 @@ This section is the maintainer-specific runbook: when a port, environment
 variable, image tag, the Dockerfile or a workflow changes, update
 `docs/deploy/` too (and the README pointer).
 
-The production host is a Raspberry Pi running **OpenMediaVault**. OMV's web UI
-owns ports 80/443, so the app is exposed on host port **8080**. One container,
-one node process: it serves the static build, the API and the `/discogs` proxy.
+The production host is a Raspberry Pi running **OpenMediaVault**. Its real stack
+files, ports, names and update schedule live in the maintainer's private
+`homelab` repo: change them there, and never copy them here. One container, one
+node process: it serves the static build, the API and the `/discogs` proxy.
 The process runs as the image's unprivileged `node` user (uid 1000):
 `docker-entrypoint.sh` starts as root only to hand `/app/data` to `node`
 (files a root-run image or a restore left there) and then drops to it with
@@ -377,11 +378,11 @@ port/env/tag tables, in sync with the workflow matrix and the Dockerfile.
   `docs/deploy/docker-image.md#if-a-pull-is-denied`; on this host the login
   user is `ackervekenbm`.
 - **Route A — prebuilt image (production).** The stack is the one in
-  `docs/deploy/openmediavault.md`: stack name `jukebox`, port `8080`, data in
-  the *Data* shared folder, and a `logging:` cap on the container log (add it if
-  the production stack predates it), plus the `proxy` network from
-  `#caddy-on-omv` step 3. To update after a merge: **Services →
-  Compose → Files** → `jukebox` → **Pull** → **Up**.
+  `docs/deploy/openmediavault.md` (with its own host port): stack name
+  `jukebox`, data in the *Data* shared folder, a `logging:` cap on the container
+  log, plus the `proxy` network from `#caddy-on-omv` step 3. A merge deploys by
+  itself with the host's scheduled update; sooner by hand: **Services → Compose
+  → Files** → `jukebox` → **Pull** → **Up**.
 - **Route B — build on the Pi** (e.g. local variants): `docs/deploy/from-source-docker.md`.
   It uses the repo's `docker-compose.yml`, which keeps its data in the named
   volume `jukebox_jukebox-data`, **not** in Route A's bind folder. Switching
@@ -389,13 +390,10 @@ port/env/tag tables, in sync with the workflow matrix and the Dockerfile.
   (`docs/deploy/operations.md#moving-between-routes`).
 - **HTTPS / offline**: home-screen install works over plain HTTP, but offline
   launch needs HTTPS with a device-trusted cert. Production runs **Caddy in its
-  own Compose stack** (`caddy`) on host port **8443** (OMV holds 80/443): a
-  Caddy image built with the DuckDNS module, a wildcard Let's Encrypt
-  certificate via the DNS-01 challenge, one `handle` block per app, and the
+  own Compose stack** (`caddy`): a Caddy image built with the DuckDNS module, a
+  wildcard Let's Encrypt certificate via the DNS-01 challenge, one `handle` block per app, and the
   shared external Docker network `proxy` (upstream `jukebox:3000`). The
   generic steps are `docs/deploy/openmediavault.md#caddy-on-omv` and
-  `docs/deploy/https-and-offline.md#caddy-in-docker`; host-specific values
-  (names, IPs, DNS quirks) live in the maintainer's private `homelab` repo,
-  not here. Keep `ports: 8080` on the `jukebox` stack: devices without the
-  right DNS still use plain HTTP. Tailscale remains the documented
-  alternative.
+  `docs/deploy/https-and-offline.md#caddy-in-docker`. Keep `ports:` on the
+  `jukebox` stack: devices without the right DNS still use plain HTTP.
+  Tailscale remains the documented alternative.

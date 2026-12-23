@@ -195,19 +195,22 @@ retried after the delay Discogs asks for. If you see throttling again and again:
 - make sure requests go through the app's `/discogs` proxy and not straight to
   `api.discogs.com`; direct requests from the browser show throttling as a CORS
   error;
-- a very large collection is slow the first time: the collection plus the
-  original release years can take a few minutes to load once, and then come from
-  the browser cache.
+- a very large collection is slow the first time: the original release years are
+  looked up one album at a time, about 50 a minute, so 3,000 albums take about an
+  hour. The collection is usable meanwhile, and the years then come from the
+  browser cache.
 
 ## Cabinet sync fails with 413
 
-`PUT /api/sync/cabinet` is capped at 256 KB. The cabinet document stores an entry
-per release, so a very large collection, or a small cabinet that leaves many
-records without a shelf, can go over it. The app then says "Could not save the
-cabinet".
+`PUT /api/sync/cabinet` is capped at 256 KB. The size of your collection doesn't
+count: the cabinet document only holds the shelves, the layout options, your
+gatefold corrections and the copies on display, so it takes thousands of
+corrections to go over it. The app then says "The cabinet is too large to sync to
+the server".
 
-This is a server limit, not a deployment problem, and there is no setting for it
-today. Report it with your collection size:
+First check that a reverse proxy in front of the app doesn't set a lower limit.
+Otherwise it is the server's own limit, and there is no setting for it today.
+Report it with the number of corrections:
 <https://github.com/ackervekenbm/jukebox/issues>. Until it is raised, the cabinet
 still works in the browser; only syncing it to other devices fails.
 
