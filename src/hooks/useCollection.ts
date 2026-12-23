@@ -23,8 +23,8 @@ export interface SyncProgress {
   total: number
 }
 
-/** Years are saved every so many answers: about twice a minute at the lookups' pace. */
-const SAVE_YEARS_EVERY = 25
+/** Years are shown and saved every so many answers: about twice a minute at the lookups' pace. */
+const YEARS_BATCH = 25
 
 /** Full or broken browser storage only costs the local copy, never the sync. */
 function warnNotStored(err: unknown) {
@@ -144,7 +144,7 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
 
       if (missing.length > 0) {
         let mergedYears = { ...knownYears }
-        let unsaved = 0
+        let waiting = 0
         try {
           const fetched = await fetchMasterYears(
             missing,
@@ -157,13 +157,14 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
               if (controller.signal.aborted) return
               // New object each time so the state change is picked up.
               mergedYears = { ...mergedYears, [id]: year }
+              if (++waiting < YEARS_BATCH) return
+              waiting = 0
+              // Every new set of years redraws all cards, which a big
+              // collection can't afford for each answer.
               setMasterYearsState(mergedYears)
               // A big collection takes an hour of lookups; keep what's in, so
               // a closed tab picks up from here instead of starting over.
-              if (++unsaved >= SAVE_YEARS_EVERY) {
-                unsaved = 0
-                setMasterYears(mergedYears).catch(warnNotStored)
-              }
+              setMasterYears(mergedYears).catch(warnNotStored)
             },
           )
           mergedYears = { ...knownYears, ...fetched }
