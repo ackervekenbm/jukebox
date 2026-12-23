@@ -1,7 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useId, useMemo, useState } from 'react'
+import { memo, useId, useMemo, useState } from 'react'
 import type {
   DisplayRelease,
   GroupedArtist,
@@ -27,7 +27,8 @@ interface ArtistSectionProps {
   onOpenStack: (group: PressingGroup) => void
 }
 
-export function ArtistSection({
+/** Memoised: the sync's progress re-renders the app every second. */
+export const ArtistSection = memo(function ArtistSection({
   artist,
   sortMode,
   grouped,
@@ -116,4 +117,4 @@ export function ArtistSection({
       )}
     </section>
   )
-}
+})

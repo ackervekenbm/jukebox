@@ -1,6 +1,7 @@
 // Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { memo } from 'react'
 import type { DateSection, DisplayRelease } from '../utils/collection'
 import { ReleaseCard } from './ReleaseCard'
 
@@ -12,9 +13,10 @@ interface RecentListProps {
 /**
  * The Recently added view: one heading per month of additions, newest month
  * first, and a flat grid of cards underneath — there are no artist shelves to
- * hang them from, so each card carries its own artist credit.
+ * hang them from, so each card carries its own artist credit. Memoised: the
+ * sync's progress re-renders the app every second.
  */
-export function RecentList({ sections, onSelectRelease }: RecentListProps) {
+export const RecentList = memo(function RecentList({ sections, onSelectRelease }: RecentListProps) {
   return (
     <div className="recent-list">
       {sections.map((section) => (
@@ -34,4 +36,4 @@ export function RecentList({ sections, onSelectRelease }: RecentListProps) {
       ))}
     </div>
   )
-}
+})

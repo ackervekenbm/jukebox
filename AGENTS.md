@@ -145,8 +145,10 @@ gh issue create --title "<what>" --body "..."   # → gives an issue number
   from `package.json`'s `license`.
 - `src/hooks/useCollection.ts` — load orchestration: stale-while-revalidate.
   Content-first: the release grid commits to the UI immediately; master-year
-  enrichment runs in the background and streams in as each year arrives, saved
-  every 25 answers so an interrupted run continues next time.
+  enrichment runs in the background, shown and saved every 25 answers: each new
+  set of years redraws every card, and an interrupted run continues next time.
+  Progress moves every second, so the lists (`ArtistSection`, `RecentList`) are
+  memoised; keep the props they get stable.
 - `src/api/discogs.ts` — raw Discogs calls, ~60 req/min budget. Every call
   goes through the shared `discogsBudget` (`src/api/rateLimit.ts`): it reads
   `X-Discogs-Ratelimit-Remaining` from each answer, estimates how much of the
