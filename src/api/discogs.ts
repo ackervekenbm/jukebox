@@ -20,8 +20,8 @@ import { abortableSleep, discogsBudget, type Priority } from './rateLimit'
 // opaque CORS error and year enrichment can never finish. Through the proxy a
 // 429 is a normal, Retry-After-retryable response.
 const API_BASE = '/discogs'
-// Cap how long a single request may take. Stalled connections (flaky proxy,
-// network pause, API hang) otherwise leave the sync spinning forever.
+// Cap how long a single request may stay silent. Stalled connections (flaky
+// proxy, network pause, API hang) otherwise leave the sync spinning forever.
 const FETCH_TIMEOUT_MS = 20_000
 
 export class DiscogsError extends Error {
@@ -40,7 +40,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
  * One request to Discogs through the proxy. It first waits its turn in the
  * shared rate-limit budget (background lookups leave a larger reserve), and
  * reports the answer back to it; the timeout only counts the request itself,
- * its whole answer included.
+ * and starts over with every part of the answer that comes in.
  */
 async function discogsFetch(
   path: string,
@@ -54,7 +54,7 @@ async function discogsFetch(
   const onCallerAbort = () => controller.abort()
   if (signal?.aborted) onCallerAbort()
   else signal?.addEventListener('abort', onCallerAbort, { once: true })
-  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+  let timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
 
   try {
     try {
@@ -70,7 +70,11 @@ async function discogsFetch(
     }
     // Wait for the whole body here, so one that breaks off or stalls after the
     // headers fails like any other request, and is tried again.
-    await response.clone().arrayBuffer()
+    const body = response.clone().body?.getReader()
+    while (body && !(await body.read()).done) {
+      clearTimeout(timeoutId)
+      timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+    }
     return response
   } finally {
     clearTimeout(timeoutId)

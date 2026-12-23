@@ -142,6 +142,27 @@ describe('fetchFolders', () => {
     expect(calls).toBe(2)
   })
 
+  it('lets a slow answer finish as long as it keeps coming', async () => {
+    const parts = ['{"folders"', ': [', ']', '}']
+    mockFetch((_url, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        async pull(stream) {
+          await new Promise((resolve) => setTimeout(resolve, 15_000))
+          if (init?.signal?.aborted) return stream.error(new DOMException('', 'AbortError'))
+          stream.enqueue(new TextEncoder().encode(parts.shift()))
+          if (parts.length === 0) stream.close()
+        },
+      })
+      return new Response(body)
+    })
+
+    const promise = fetchFolders('alice', 'tok')
+    promise.catch(() => {})
+    await vi.runAllTimersAsync()
+    await expect(promise).resolves.toEqual([])
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
   it('recovers from a 429 using Retry-After', async () => {
     let calls = 0
     mockFetch(() => {
