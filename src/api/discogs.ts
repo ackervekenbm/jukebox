@@ -39,7 +39,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /**
  * One request to Discogs through the proxy. It first waits its turn in the
  * shared rate-limit budget (background lookups leave a larger reserve), and
- * reports the answer back to it; the timeout only counts the request itself.
+ * reports the answer back to it; the timeout only counts the request itself,
+ * its whole answer included.
  */
 async function discogsFetch(
   path: string,
@@ -56,18 +57,24 @@ async function discogsFetch(
   const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
 
   try {
-    response = await fetch(`${API_BASE}${path}`, {
-      signal: controller.signal,
-      headers: {
-        Authorization: `Discogs token=${token}`,
-        Accept: 'application/json',
-      },
-    })
+    try {
+      response = await fetch(`${API_BASE}${path}`, {
+        signal: controller.signal,
+        headers: {
+          Authorization: `Discogs token=${token}`,
+          Accept: 'application/json',
+        },
+      })
+    } finally {
+      discogsBudget.release(response)
+    }
+    // Wait for the whole body here, so one that breaks off or stalls after the
+    // headers fails like any other request, and is tried again.
+    await response.clone().arrayBuffer()
     return response
   } finally {
     clearTimeout(timeoutId)
     signal?.removeEventListener('abort', onCallerAbort)
-    discogsBudget.release(response)
   }
 }
 
@@ -216,9 +223,11 @@ async function requestJson<T>(
     let response: Response
     try {
       response = await discogsFetch(path, token, signal)
+      if (response.ok) return (await response.json()) as T
     } catch {
       // Only a caller-initiated abort cancels. The internal fetch timeout also
-      // rejects (AbortError) but must be retried like any network failure.
+      // rejects (AbortError) but must be retried like any network failure, and
+      // so must an answer that isn't whole JSON.
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
       if (attempt >= maxRetries) throw new DiscogsError('Network error talking to Discogs.', 0)
       await backOff(++attempt)
@@ -242,11 +251,7 @@ async function requestJson<T>(
       continue
     }
 
-    if (!response.ok) {
-      throw new DiscogsError(await describeError(response), response.status)
-    }
-
-    return (await response.json()) as T
+    throw new DiscogsError(await describeError(response), response.status)
   }
 }
 
