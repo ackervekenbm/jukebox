@@ -22,6 +22,18 @@ function collectionPage(page: number, pages: number, items: number): Response {
   })
 }
 
+/** A 200 whose body starts and then ends the way `end` makes it. */
+function brokenOff(end: (body: ReadableStreamDefaultController<Uint8Array>) => void): Response {
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start(body) {
+        body.enqueue(new TextEncoder().encode('{"folders": ['))
+        end(body)
+      },
+    }),
+  )
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
   discogsBudget.reset()
@@ -99,6 +111,56 @@ describe('fetchFolders', () => {
     await vi.runAllTimersAsync()
     await failed
     expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('tries again when an answer breaks off halfway', async () => {
+    const answers = [
+      () => brokenOff((body) => body.error(new TypeError('connection lost'))),
+      () => brokenOff((body) => body.close()),
+      () => json({ folders: [{ id: 1, name: 'All', count: 3 }] }),
+    ]
+    mockFetch(() => answers.shift()?.())
+
+    const promise = fetchFolders('alice', 'tok')
+    promise.catch(() => {})
+    await vi.runAllTimersAsync()
+    await expect(promise).resolves.toEqual([{ id: 1, name: 'All', count: 3 }])
+  })
+
+  it('tries again when an answer stalls after its headers', async () => {
+    let calls = 0
+    mockFetch((_url, init) =>
+      calls++ === 0
+        ? brokenOff((body) => init?.signal?.addEventListener('abort', () => body.error(new DOMException('', 'AbortError'))))
+        : json({ folders: [] }),
+    )
+
+    let result: unknown
+    void fetchFolders('alice', 'tok').then((folders) => (result = folders))
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(result).toEqual([])
+    expect(calls).toBe(2)
+  })
+
+  it('lets a slow answer finish as long as it keeps coming', async () => {
+    const parts = ['{"folders"', ': [', ']', '}']
+    mockFetch((_url, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        async pull(stream) {
+          await new Promise((resolve) => setTimeout(resolve, 15_000))
+          if (init?.signal?.aborted) return stream.error(new DOMException('', 'AbortError'))
+          stream.enqueue(new TextEncoder().encode(parts.shift()))
+          if (parts.length === 0) stream.close()
+        },
+      })
+      return new Response(body)
+    })
+
+    const promise = fetchFolders('alice', 'tok')
+    promise.catch(() => {})
+    await vi.runAllTimersAsync()
+    await expect(promise).resolves.toEqual([])
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 
   it('recovers from a 429 using Retry-After', async () => {
@@ -199,6 +261,17 @@ describe('fetchMasterYears', () => {
     await vi.advanceTimersByTimeAsync(1)
     await expect(promise).resolves.toEqual({ 1: 1980 })
     expect(calls).toBe(2)
+  })
+
+  it('asks again for a year whose answer breaks off halfway', async () => {
+    let calls = 0
+    mockFetch(() =>
+      calls++ === 0 ? brokenOff((body) => body.error(new TypeError('connection lost'))) : json({ id: 1, year: 1971 }),
+    )
+
+    const promise = fetchMasterYears([1], 'tok')
+    await vi.runAllTimersAsync()
+    await expect(promise).resolves.toEqual({ 1: 1971 })
   })
 
   it('drops masters that stay rate-limited (not cached for retry)', async () => {
