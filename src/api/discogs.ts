@@ -20,8 +20,8 @@ import { abortableSleep, discogsBudget, type Priority } from './rateLimit'
 // opaque CORS error and year enrichment can never finish. Through the proxy a
 // 429 is a normal, Retry-After-retryable response.
 const API_BASE = '/discogs'
-// Cap how long a single request may take. Stalled connections (flaky proxy,
-// network pause, API hang) otherwise leave the sync spinning forever.
+// Cap how long a single request may stay silent. Stalled connections (flaky
+// proxy, network pause, API hang) otherwise leave the sync spinning forever.
 const FETCH_TIMEOUT_MS = 20_000
 
 export class DiscogsError extends Error {
@@ -39,7 +39,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 /**
  * One request to Discogs through the proxy. It first waits its turn in the
  * shared rate-limit budget (background lookups leave a larger reserve), and
- * reports the answer back to it; the timeout only counts the request itself.
+ * reports the answer back to it; the timeout only counts the request itself,
+ * and starts over with every part of the answer that comes in.
  */
 async function discogsFetch(
   path: string,
@@ -53,21 +54,31 @@ async function discogsFetch(
   const onCallerAbort = () => controller.abort()
   if (signal?.aborted) onCallerAbort()
   else signal?.addEventListener('abort', onCallerAbort, { once: true })
-  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+  let timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
 
   try {
-    response = await fetch(`${API_BASE}${path}`, {
-      signal: controller.signal,
-      headers: {
-        Authorization: `Discogs token=${token}`,
-        Accept: 'application/json',
-      },
-    })
+    try {
+      response = await fetch(`${API_BASE}${path}`, {
+        signal: controller.signal,
+        headers: {
+          Authorization: `Discogs token=${token}`,
+          Accept: 'application/json',
+        },
+      })
+    } finally {
+      discogsBudget.release(response)
+    }
+    // Wait for the whole body here, so one that breaks off or stalls after the
+    // headers fails like any other request, and is tried again.
+    const body = response.clone().body?.getReader()
+    while (body && !(await body.read()).done) {
+      clearTimeout(timeoutId)
+      timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+    }
     return response
   } finally {
     clearTimeout(timeoutId)
     signal?.removeEventListener('abort', onCallerAbort)
-    discogsBudget.release(response)
   }
 }
 
@@ -216,9 +227,11 @@ async function requestJson<T>(
     let response: Response
     try {
       response = await discogsFetch(path, token, signal)
+      if (response.ok) return (await response.json()) as T
     } catch {
       // Only a caller-initiated abort cancels. The internal fetch timeout also
-      // rejects (AbortError) but must be retried like any network failure.
+      // rejects (AbortError) but must be retried like any network failure, and
+      // so must an answer that isn't whole JSON.
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
       if (attempt >= maxRetries) throw new DiscogsError('Network error talking to Discogs.', 0)
       await backOff(++attempt)
@@ -242,11 +255,7 @@ async function requestJson<T>(
       continue
     }
 
-    if (!response.ok) {
-      throw new DiscogsError(await describeError(response), response.status)
-    }
-
-    return (await response.json()) as T
+    throw new DiscogsError(await describeError(response), response.status)
   }
 }
 
