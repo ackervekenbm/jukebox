@@ -134,7 +134,7 @@ The cabinet icon opens a planner for your physical shelves. Add shelves, set how
 
 1. **Fetch.** Your collection is read from the Discogs API page by page, staying well inside Discogs' 60-requests-per-minute limit. If Discogs asks it to slow down, it backs off and retries.
 2. **Cache.** Everything is stored in your browser, so the next visit opens instantly and quietly checks Discogs for changes.
-3. **Enrich.** Original release years are looked up from each album's Discogs master in the background and appear as they arrive.
+3. **Enrich.** Original release years are looked up from each album's Discogs master in the background and appear in small batches.
 4. **On demand.** Tracklists are fetched when you open a release.
 
 All calls go through a same-origin `/discogs` proxy on your Jukebox server. Discogs' rate-limit responses carry no CORS headers, so without the proxy the browser would hide a "slow down" as an opaque CORS error.

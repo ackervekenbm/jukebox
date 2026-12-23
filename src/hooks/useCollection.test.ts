@@ -124,20 +124,35 @@ describe('useCollection', () => {
     expect(result.current.masterYears).toEqual({ 10: 1971 })
   })
 
-  it('saves years while they come in, so an interrupted lookup continues next time', async () => {
+  it('shows and saves years in batches, so an interrupted lookup continues next time', async () => {
     vi.mocked(db.getMasterYears).mockResolvedValue({ 900: 1971 })
-    vi.mocked(api.fetchMasterYears).mockImplementation((_ids, _token, _progress, _signal, onYear) => {
-      for (let id = 1; id <= 60; id++) onYear?.(id, 1980)
+    let answer: (count: number) => void = () => {}
+    vi.mocked(api.fetchMasterYears).mockImplementation((_ids, _token, onProgress, _signal, onYear) => {
+      let id = 0
+      answer = (count) => {
+        for (const end = id + count; id < end; ) {
+          onYear?.(++id, 1980)
+          onProgress?.(id, 60)
+        }
+      }
       return new Promise(() => {})
     })
-    const { result, unmount } = renderHook(() => useCollection(alice))
-    await waitFor(() => expect(Object.keys(result.current.masterYears)).toHaveLength(61))
-    unmount()
+    const { result } = renderHook(() => useCollection(alice))
+    await waitFor(() => expect(api.fetchMasterYears).toHaveBeenCalled())
+    const before = result.current.masterYears
 
-    const saved = vi.mocked(db.setMasterYears).mock.lastCall?.[0] ?? {}
-    expect(Object.keys(saved).length).toBeGreaterThanOrEqual(51)
-    expect(saved).toMatchObject({ 900: 1971, 1: 1980, 50: 1980 })
-    expect(vi.mocked(db.setMasterYears).mock.calls.length).toBeLessThan(5)
+    // Each new set of years redraws every card, so a single one waits.
+    act(() => answer(24))
+    expect(result.current.masterYears).toBe(before)
+    expect(result.current.progress).toMatchObject({ phase: 'years', loaded: 24 })
+
+    act(() => answer(1))
+    expect(Object.keys(result.current.masterYears)).toHaveLength(26)
+    act(() => answer(35))
+    expect(Object.keys(result.current.masterYears)).toHaveLength(51)
+
+    expect(db.setMasterYears).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(db.setMasterYears).mock.lastCall?.[0]).toMatchObject({ 900: 1971, 1: 1980, 50: 1980 })
   })
 
   it('finishes the sync when this browser cannot store the result', async () => {
