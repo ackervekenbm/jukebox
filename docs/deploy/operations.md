@@ -205,8 +205,8 @@ sudo install -d -m 700 "$BK"
 
 It holds `jukebox.db` and, for a cold copy taken after an unclean stop, possibly
 `jukebox.db-wal`; restore puts both back together. Backups hold your Discogs
-username and your cabinet layout, which includes the release ids in your
-collection, so the folder is readable by root only.
+username and your cabinet, with the ids of the records you corrected or put on
+display, so the folder is readable by root only.
 
 ### Hot backup (app running)
 
