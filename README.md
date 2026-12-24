@@ -217,7 +217,7 @@ Every change is checked with `npm run build && npm test`; CI runs the same on ea
     └── theme.ts + styles/               # CSS-variable themes, one stylesheet per area
 ```
 
-Architecture notes for contributors live in [`AGENTS.md`](AGENTS.md).
+Architecture notes for contributors live in [`AGENTS.md`](AGENTS.md) and the files it links to.
 
 </details>
 
