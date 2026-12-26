@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import { clearCabinet, putCabinet } from './db/cabinet'
+import { buildCabinetDoc } from './utils/cabinetModel'
 import { artist, release } from './test/factories'
 import type { DiscogsCollectionRelease } from './types/discogs'
 import { DEFAULT_FILTERS } from './utils/collection'
@@ -290,5 +292,43 @@ describe('saved views', () => {
 
     await waitFor(() => expect(localStorage.getItem(VIEWS_KEY)).toBeNull())
     expect(localStorage.getItem(SETTINGS_KEY)).toBeNull()
+  })
+})
+describe('where a record is filed', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    seedSettings()
+    // No server: the cabinet stored in this browser is the one shown.
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('offline'))))
+  })
+  afterEach(async () => {
+    localStorage.clear()
+    vi.unstubAllGlobals()
+    await clearCabinet()
+  })
+
+  const openRush = async () => {
+    const user = await renderApp()
+    await user.click(screen.getByText('Moving Pictures'))
+    await screen.findByRole('dialog', { name: /Moving Pictures/ })
+    return user
+  }
+
+  it('shows the shelf and neighbour, but not for a copy on display', async () => {
+    const shelves = [{ id: 'main', name: 'Record Cabinet', slots: [{ id: 'slot-1', label: 'Shelf 1', capacity: 75 }] }]
+    await putCabinet({ username: 'alice', doc: buildCabinetDoc(shelves), revision: 1, dirty: false })
+    const user = await openRush()
+    expect(await screen.findByText('Shelf 1 · last on the shelf')).toBeInTheDocument()
+    expect(screen.getByText('After Herbie Hancock – Headhunters')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'On display' }))
+    expect(screen.queryByText(/on the shelf$/)).not.toBeInTheDocument()
+  })
+
+  it('leaves the cabinet out while there are no shelves', async () => {
+    await openRush()
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(screen.queryByText('Record cabinet')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'On display' })).not.toBeInTheDocument()
   })
 })

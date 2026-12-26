@@ -568,6 +568,39 @@ export function planCabinet(input: CabinetPlanInput): CabinetPlan {
   }
 }
 
+/** Where to look for a record: its shelf and rough spot, and the records next to it. */
+export interface ShelfLocation {
+  place: string
+  neighbours?: string
+}
+
+/** The location of a planned record; null for one outside the plan (on display). */
+export function describeLocation(plan: CabinetPlan, key: string): ShelfLocation | null {
+  if (plan.unplaced.some((record) => record.key === key)) {
+    return { place: 'Without a shelf: add one or make one bigger' }
+  }
+  const shelf = plan.slots.findIndex((slot) => slot.slot.id === plan.placements[key])
+  if (shelf === -1) return null
+
+  const { records, used } = plan.slots[shelf]
+  const index = records.findIndex((record) => record.key === key)
+  const name = ({ display }: PlannedRecord) => `${display.artistName} – ${display.title}`
+  const before = records[index - 1]
+  const after = records[index + 1]
+  // Shelves are numbered by position, like on the cabinet screen.
+  const at = (spot: string) => `Shelf ${shelf + 1} · ${spot}`
+
+  if (!before && !after) return { place: at('the only record on the shelf') }
+  if (!before) return { place: at('first on the shelf'), neighbours: `Before ${name(after)}` }
+  if (!after) return { place: at('last on the shelf'), neighbours: `After ${name(before)}` }
+
+  // By shelf space, as double LPs take more of the shelf: the record's own middle.
+  const spaceBefore = records.slice(0, index).reduce((total, record) => total + record.units, 0)
+  const middle = (spaceBefore + records[index].units / 2) / used
+  const spot = middle < 1 / 3 ? 'beginning' : middle > 2 / 3 ? 'end' : 'middle'
+  return { place: at(`near the ${spot}`), neighbours: `Between ${name(before)} and ${name(after)}` }
+}
+
 export function conflictLabel(conflict: CabinetConflict): string {
   switch (conflict.type) {
     case 'size-mix':

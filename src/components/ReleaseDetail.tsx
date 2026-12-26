@@ -3,6 +3,7 @@
 
 import { useEffect } from 'react'
 import type { DisplayRelease } from '../utils/collection'
+import type { ShelfLocation } from '../utils/cabinet'
 import { artistDisplayName, creditedArtists, effectiveYears } from '../utils/collection'
 import { useReleaseTracklist } from '../hooks/useReleaseTracklist'
 import { useScrollLock } from '../hooks/useScrollLock'
@@ -25,6 +26,8 @@ interface ReleaseDetailProps {
   position?: { index: number; total: number }
   /** The cabinet's toggles only work once it has loaded. */
   cabinetReady?: boolean
+  /** Where the cabinet files this copy; nothing to show while it is on display. */
+  location?: ShelfLocation | null
   /** This copy is on display, out of the record cabinet. */
   displayed?: boolean
   /** Puts this copy on display or back in the cabinet; no toggle without it. */
@@ -55,6 +58,7 @@ export function ReleaseDetail({
   onNext,
   position,
   cabinetReady = true,
+  location,
   displayed = false,
   onToggleDisplayed,
   gatefold = false,
@@ -187,6 +191,12 @@ export function ReleaseDetail({
           {(onToggleDisplayed || onToggleGatefold) && (
             <div className="detail-section">
               <span className="detail-section-title">Record cabinet</span>
+              {location && (
+                <div className="detail-location">
+                  <p className="detail-row">{location.place}</p>
+                  {location.neighbours && <p className="detail-display-hint">{location.neighbours}</p>}
+                </div>
+              )}
               {onToggleGatefold && (
                 <div className="detail-display">
                   <button

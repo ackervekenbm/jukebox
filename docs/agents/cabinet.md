@@ -56,6 +56,10 @@ document itself is described in [src/shared/AGENTS.md](../../src/shared/AGENTS.m
   sleeve is "on display", which takes a copy
   off the shelves. Both calls live in the release detail, which a tap on a
   cabinet row opens; the rows themselves only show the record (#173).
+- `describeLocation` (`src/utils/cabinet.ts`) words a record's place for the
+  release detail: the shelf by position, a rough spot (thirds of the space used,
+  not a record count) and its neighbours. It is shown only once the cabinet is
+  `ready`, so an outdated copy never sends anyone to the wrong shelf.
 - The cabinet starts without shelves (`defaultCabinet`) and counts as unused
   until there is one: the screen then shows only how to add a shelf, and the
   release detail has no "Record cabinet" section. Sleeve and display calls stay

@@ -27,6 +27,7 @@ import {
   type ViewMode,
 } from './utils/collection'
 import { CabinetScreen } from './components/CabinetScreen'
+import { describeLocation } from './utils/cabinet'
 import { isGatefold, sizeClassOf, sleeveSource } from './utils/physical'
 import { useCabinet } from './hooks/useCabinet'
 import { useDebounced } from './hooks/useDebounced'
@@ -473,6 +474,7 @@ export default function App() {
             detail.stack ? { index: detail.stack.index + 1, total: detail.stack.pressings.length } : undefined
           }
           cabinetReady={cabinet.ready}
+          location={cabinet.ready ? describeLocation(cabinet.plan, selected.key) : null}
           displayed={cabinet.displayed.some((record) => record.instanceId === selected.instanceId)}
           onToggleDisplayed={cabinetInUse ? () => cabinet.toggleDisplayed(selected) : undefined}
           gatefold={isGatefold(selected, cabinet.sleeves)}
