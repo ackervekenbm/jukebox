@@ -207,6 +207,8 @@ export default function App() {
     collectionReady: showCabinet && status === 'idle',
   })
 
+  const cabinetInUse = cabinet.cabinet.slots.length > 0
+
   const { close: closeDetail } = detail
   const { deselect: deselectView } = savedViews
   useEffect(() => {
@@ -470,15 +472,13 @@ export default function App() {
           position={
             detail.stack ? { index: detail.stack.index + 1, total: detail.stack.pressings.length } : undefined
           }
-          cabinetState={
-            cabinet.ready ? 'ready' : cabinet.status === 'offline' || cabinet.status === 'error' ? 'unavailable' : 'loading'
-          }
+          cabinetReady={cabinet.ready}
           displayed={cabinet.displayed.some((record) => record.instanceId === selected.instanceId)}
-          onToggleDisplayed={settings ? () => cabinet.toggleDisplayed(selected) : undefined}
+          onToggleDisplayed={cabinetInUse ? () => cabinet.toggleDisplayed(selected) : undefined}
           gatefold={isGatefold(selected, cabinet.sleeves)}
           gatefoldSource={sleeveSource(selected, cabinet.sleeves)}
           onToggleGatefold={
-            settings && sizeClassOf(selected) !== 'other'
+            cabinetInUse && sizeClassOf(selected) !== 'other'
               ? () => cabinet.toggleGatefold(selected)
               : undefined
           }

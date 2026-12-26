@@ -197,7 +197,7 @@ describe('ReleaseDetail on display', () => {
 })
 
 describe('ReleaseDetail cabinet calls', () => {
-  const renderWith = (cabinetState: 'ready' | 'loading' | 'unavailable') =>
+  it('takes no sleeve or display call until the cabinet has loaded', () => {
     render(
       <ReleaseDetail
         display={display}
@@ -205,21 +205,10 @@ describe('ReleaseDetail cabinet calls', () => {
         onClose={vi.fn()}
         onToggleDisplayed={vi.fn()}
         onToggleGatefold={vi.fn()}
-        cabinetState={cabinetState}
+        cabinetReady={false}
       />,
     )
-
-  it.each(['loading', 'unavailable'] as const)('takes no sleeve or display call while the cabinet is %s', (state) => {
-    renderWith(state)
     expect(screen.getByRole('button', { name: 'Gatefold' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'On display' })).toBeDisabled()
-  })
-
-  it('says why only when the cabinet could not be loaded, not on every short read', () => {
-    const { unmount } = renderWith('loading')
-    expect(screen.queryByText(/hasn't loaded/)).toBeNull()
-    unmount()
-    renderWith('unavailable')
-    expect(screen.getAllByText(/hasn't loaded/)).toHaveLength(2)
   })
 })

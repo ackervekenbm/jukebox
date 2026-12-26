@@ -138,6 +138,8 @@ export function CabinetScreen({
     retry,
   } = cabinet
 
+  // Without shelves the cabinet is not in use: only the way to start shows.
+  const inUse = plan.slots.length > 0
   const placed = Object.keys(plan.placements).length
   const totalCapacity = plan.slots.reduce((total, slot) => total + slot.slot.capacity, 0)
   // Why the release-notes check isn't moving, if it isn't.
@@ -303,94 +305,99 @@ export function CabinetScreen({
           </header>
 
           <p className="cabinet-summary">
-            {plural(releases.length, 'release')} · {placed.toLocaleString()} placed
-            {plan.unplaced.length > 0 && ` · ${plan.unplaced.length.toLocaleString()} without a shelf`}
-            {displayed.length > 0 && ` · ${displayed.length.toLocaleString()} on display`}
+            {plural(releases.length, 'release')}
+            {inUse && ` · ${placed.toLocaleString()} placed`}
+            {inUse && plan.unplaced.length > 0 && ` · ${plan.unplaced.length.toLocaleString()} without a shelf`}
+            {inUse && displayed.length > 0 && ` · ${displayed.length.toLocaleString()} on display`}
           </p>
         </div>
 
         <div className="card-scroll">
           {/* A disabled fieldset disables every control in it. */}
           <fieldset className="cabinet-settings" aria-label="Cabinet settings" disabled={!ready}>
-            <div className="cabinet-setting">
-              <div className="cabinet-setting-text">
-                <span className="cabinet-setting-title" id="cabinet-order-title">
-                  Order within each artist
-                </span>
-                <span className="cabinet-setting-hint">
-                  Artists are always filed by name, like the main view.
-                </span>
-              </div>
-              <SegmentedControl
-                kind="toggle"
-                className="sort-toggle cabinet-segmented"
-                aria-labelledby="cabinet-order-title"
-                options={ARTIST_SORT_OPTIONS}
-                value={options.sort}
-                onChange={setSort}
-              />
-            </div>
-
-            <div className="cabinet-setting">
-              <div className="cabinet-setting-text">
-                <span className="cabinet-setting-title" id="cabinet-sizes-title">
-                  Separate record sizes
-                </span>
-                <span className="cabinet-setting-hint" id="cabinet-sizes-hint">
-                  Give 12&quot;, box sets, 10&quot;, 7&quot; and other formats shelves of their own, in that order.
-                </span>
-              </div>
-              <label className="cabinet-switch">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={options.separateSizeClasses}
-                  onChange={(event) => setSeparateSizeClasses(event.target.checked)}
-                  aria-labelledby="cabinet-sizes-title"
-                  aria-describedby="cabinet-sizes-hint"
-                />
-                <span className="cabinet-switch-track" aria-hidden="true" />
-              </label>
-            </div>
-
-            <div className="cabinet-setting">
-              <div className="cabinet-setting-text">
-                <span className="cabinet-setting-title">Gatefolds</span>
-                {/* Not a live region: it counts up about once a second while the
-                    scan runs. The status below announces only start and end. */}
-                <span className="cabinet-setting-hint">
-                  {gatefoldScan
-                    ? `Checking release notes: ${gatefoldScan.done.toLocaleString()} of ${gatefoldScan.total.toLocaleString()} records${scanWait ? ` — ${scanWait}` : ''}`
-                    : gatefoldScanError
-                      ? gatefoldScanError
-                      : !collectionReady
-                        ? 'Release notes are checked once your collection has loaded.'
-                        : 'Read from each record\'s format and release notes. Open a record to correct it.'}
-                </span>
-                <span className="cabinet-visually-hidden" role="status" aria-label="Release notes check">
-                  {scanAnnouncement}
-                  {/* A pause is worth hearing too: it explains why nothing moves. */}
-                  {scanWait && ` Now ${scanWait}.`}
-                </span>
-                {gatefoldScan && (
-                  <progress
-                    className="cabinet-progress"
-                    value={gatefoldScan.done}
-                    max={gatefoldScan.total}
-                    aria-label="Release notes checked"
+            {inUse && (
+              <>
+                <div className="cabinet-setting">
+                  <div className="cabinet-setting-text">
+                    <span className="cabinet-setting-title" id="cabinet-order-title">
+                      Order within each artist
+                    </span>
+                    <span className="cabinet-setting-hint">
+                      Artists are always filed by name, like the main view.
+                    </span>
+                  </div>
+                  <SegmentedControl
+                    kind="toggle"
+                    className="sort-toggle cabinet-segmented"
+                    aria-labelledby="cabinet-order-title"
+                    options={ARTIST_SORT_OPTIONS}
+                    value={options.sort}
+                    onChange={setSort}
                   />
-                )}
-              </div>
-              <span className="cabinet-setting-value">
-                {plural(gatefoldCount, 'gatefold')}
-              </span>
-            </div>
+                </div>
+
+                <div className="cabinet-setting">
+                  <div className="cabinet-setting-text">
+                    <span className="cabinet-setting-title" id="cabinet-sizes-title">
+                      Separate record sizes
+                    </span>
+                    <span className="cabinet-setting-hint" id="cabinet-sizes-hint">
+                      Give 12&quot;, box sets, 10&quot;, 7&quot; and other formats shelves of their own, in that order.
+                    </span>
+                  </div>
+                  <label className="cabinet-switch">
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={options.separateSizeClasses}
+                      onChange={(event) => setSeparateSizeClasses(event.target.checked)}
+                      aria-labelledby="cabinet-sizes-title"
+                      aria-describedby="cabinet-sizes-hint"
+                    />
+                    <span className="cabinet-switch-track" aria-hidden="true" />
+                  </label>
+                </div>
+
+                <div className="cabinet-setting">
+                  <div className="cabinet-setting-text">
+                    <span className="cabinet-setting-title">Gatefolds</span>
+                    {/* Not a live region: it counts up about once a second while the
+                        scan runs. The status below announces only start and end. */}
+                    <span className="cabinet-setting-hint">
+                      {gatefoldScan
+                        ? `Checking release notes: ${gatefoldScan.done.toLocaleString()} of ${gatefoldScan.total.toLocaleString()} records${scanWait ? ` — ${scanWait}` : ''}`
+                        : gatefoldScanError
+                          ? gatefoldScanError
+                          : !collectionReady
+                            ? 'Release notes are checked once your collection has loaded.'
+                            : 'Read from each record\'s format and release notes. Open a record to correct it.'}
+                    </span>
+                    <span className="cabinet-visually-hidden" role="status" aria-label="Release notes check">
+                      {scanAnnouncement}
+                      {/* A pause is worth hearing too: it explains why nothing moves. */}
+                      {scanWait && ` Now ${scanWait}.`}
+                    </span>
+                    {gatefoldScan && (
+                      <progress
+                        className="cabinet-progress"
+                        value={gatefoldScan.done}
+                        max={gatefoldScan.total}
+                        aria-label="Release notes checked"
+                      />
+                    )}
+                  </div>
+                  <span className="cabinet-setting-value">
+                    {plural(gatefoldCount, 'gatefold')}
+                  </span>
+                </div>
+              </>
+            )}
 
             <div className="cabinet-setting">
               <div className="cabinet-setting-text">
                 <span className="cabinet-setting-title">Shelves</span>
                 <span className="cabinet-setting-hint">
-                  {plan.slots.length === 0
+                  {!inUse
                     ? '0 shelves'
                     : `${plural(plan.slots.length, 'shelf', 'shelves')} · ${plural(totalCapacity, 'record space')}`}
                 </span>
@@ -438,7 +445,7 @@ export function CabinetScreen({
                 </div>
               ) : (
                 <div className="cabinet-shelf-actions">
-                  {plan.slots.length > 0 && (
+                  {inUse && (
                     <button
                       type="button"
                       className="secondary-btn"
@@ -473,7 +480,7 @@ export function CabinetScreen({
             </div>
           )}
 
-          {plan.conflicts.length > 0 && (
+          {inUse && plan.conflicts.length > 0 && (
             <ul className="cabinet-conflicts" aria-label="Cabinet warnings">
               {plan.conflicts.map((conflict, index) => (
                 <li key={`${conflict.type}-${index}`} className={`cabinet-conflict ${conflict.type}`}>
@@ -489,7 +496,7 @@ export function CabinetScreen({
           )}
 
           <div className="cabinet-slots">
-            {plan.slots.length === 0 && (
+            {!inUse && ready && (
               <p className="cabinet-empty cabinet-no-shelves">
                 No shelves yet. Add a shelf to start laying out your records.
               </p>
@@ -570,7 +577,7 @@ export function CabinetScreen({
               )
             })}
 
-            {plan.unplaced.length > 0 && (
+            {inUse && plan.unplaced.length > 0 && (
               <section className="cabinet-slot cabinet-unplaced">
                 <button
                   type="button"
@@ -598,7 +605,7 @@ export function CabinetScreen({
               </section>
             )}
 
-            {displayed.length > 0 && (
+            {inUse && displayed.length > 0 && (
               <section className="cabinet-slot cabinet-unplaced">
                 <button
                   type="button"

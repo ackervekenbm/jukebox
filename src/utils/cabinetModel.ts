@@ -13,17 +13,9 @@ import { DEFAULT_CABINET_OPTIONS, loadCabinetOptions } from '../db/cabinetOption
 /** Roughly what a real LP shelf holds. */
 export const DEFAULT_SHELF_CAPACITY = 75
 
-export function defaultCabinetSlot(index: number): Slot {
-  return { id: `slot-${index}`, label: `Shelf ${index}`, capacity: DEFAULT_SHELF_CAPACITY }
-}
-
-/** A starter cabinet: two shelves, roughly the size of a real LP shelf. */
+/** A starter cabinet: no shelves, so it stays out of the way until someone adds one. */
 export function defaultCabinet(): Cabinet {
-  return {
-    id: 'main',
-    name: 'Record Cabinet',
-    slots: [defaultCabinetSlot(1), defaultCabinetSlot(2)],
-  }
+  return { id: 'main', name: 'Record Cabinet', slots: [] }
 }
 
 /**

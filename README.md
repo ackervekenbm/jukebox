@@ -106,7 +106,7 @@ from the screenshots, so nothing goes over the network. The demo commands assume
 <details>
 <summary><strong>The record cabinet</strong></summary>
 
-The cabinet icon opens a planner for your physical shelves. Add shelves, set how many records each holds (1–500), and the app lays out your collection automatically:
+The cabinet icon opens a planner for your physical shelves. It starts empty and stays out of the way until you add a shelf. Set how many records each shelf holds (1–500), and the app lays out your collection automatically:
 
 - Shelves follow the main view's order: artists by filing name, and within each artist the same **Year** or **A–Z** order.
 - **Shelf space is counted realistically.** A double LP takes two spaces, and so does a gatefold sleeve. Gatefolds are found in the format details, or in the release notes, which are checked once in the background while the cabinet is open. The check understands English, German, French, Italian, Spanish, Dutch and Japanese. Records that take two spaces are marked `2×`.

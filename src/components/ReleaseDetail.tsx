@@ -23,8 +23,8 @@ interface ReleaseDetailProps {
   onNext?: () => void
   /** 1-based position within the open stack, for the "Pressing x of y" label. */
   position?: { index: number; total: number }
-  /** The cabinet's toggles only work once it is ready; 'unavailable' also says why. */
-  cabinetState?: 'ready' | 'loading' | 'unavailable'
+  /** The cabinet's toggles only work once it has loaded. */
+  cabinetReady?: boolean
   /** This copy is on display, out of the record cabinet. */
   displayed?: boolean
   /** Puts this copy on display or back in the cabinet; no toggle without it. */
@@ -38,8 +38,6 @@ interface ReleaseDetailProps {
   /** Re-rolls the random pick; no shuffle button without it. */
   onPickAnother?: () => void
 }
-
-const CABINET_UNAVAILABLE = "Your cabinet hasn't loaded from the server yet, so this can't be changed."
 
 export interface RecentPick {
   id: number
@@ -56,7 +54,7 @@ export function ReleaseDetail({
   onPrev,
   onNext,
   position,
-  cabinetState = 'ready',
+  cabinetReady = true,
   displayed = false,
   onToggleDisplayed,
   gatefold = false,
@@ -196,13 +194,13 @@ export function ReleaseDetail({
                     className={`cabinet-sleeve-btn${gatefold ? ' active' : ''}`}
                     aria-pressed={gatefold}
                     aria-describedby="detail-gatefold-hint"
-                    disabled={cabinetState !== 'ready'}
+                    disabled={!cabinetReady}
                     onClick={onToggleGatefold}
                   >
                     Gatefold
                   </button>
                   <span className="detail-display-hint" id="detail-gatefold-hint">
-                    {cabinetState === 'unavailable' ? CABINET_UNAVAILABLE : gatefoldSource}
+                    {gatefoldSource}
                   </span>
                 </div>
               )}
@@ -213,17 +211,15 @@ export function ReleaseDetail({
                     className={`cabinet-sleeve-btn${displayed ? ' active' : ''}`}
                     aria-pressed={displayed}
                     aria-describedby="detail-display-hint"
-                    disabled={cabinetState !== 'ready'}
+                    disabled={!cabinetReady}
                     onClick={onToggleDisplayed}
                   >
                     On display
                   </button>
                   <span className="detail-display-hint" id="detail-display-hint">
-                    {cabinetState === 'unavailable'
-                      ? CABINET_UNAVAILABLE
-                      : displayed
-                        ? 'This copy needs no shelf. Press to put it back in the cabinet.'
-                        : 'Press if this copy is on display elsewhere, so it needs no shelf.'}
+                    {displayed
+                      ? 'This copy needs no shelf. Press to put it back in the cabinet.'
+                      : 'Press if this copy is on display elsewhere, so it needs no shelf.'}
                   </span>
                 </div>
               )}
