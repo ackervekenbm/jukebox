@@ -197,7 +197,22 @@ describe('ReleaseDetail on display', () => {
 })
 
 describe('ReleaseDetail cabinet calls', () => {
-  const renderWith = (cabinetState: 'ready' | 'loading' | 'unavailable') =>
+  it('says where the record is filed', () => {
+    render(
+      <ReleaseDetail
+        display={display}
+        token="tok"
+        onClose={vi.fn()}
+        onToggleDisplayed={vi.fn()}
+        location={{ place: 'Shelf 2 · near the middle', neighbours: 'Between A – A1 and C – C1' }}
+      />,
+    )
+    const section = screen.getByText('Record cabinet').closest<HTMLElement>('.detail-section')!
+    expect(within(section).getByText('Shelf 2 · near the middle')).toBeInTheDocument()
+    expect(within(section).getByText('Between A – A1 and C – C1')).toBeInTheDocument()
+  })
+
+  it('takes no sleeve or display call until the cabinet has loaded', () => {
     render(
       <ReleaseDetail
         display={display}
@@ -205,21 +220,10 @@ describe('ReleaseDetail cabinet calls', () => {
         onClose={vi.fn()}
         onToggleDisplayed={vi.fn()}
         onToggleGatefold={vi.fn()}
-        cabinetState={cabinetState}
+        cabinetReady={false}
       />,
     )
-
-  it.each(['loading', 'unavailable'] as const)('takes no sleeve or display call while the cabinet is %s', (state) => {
-    renderWith(state)
     expect(screen.getByRole('button', { name: 'Gatefold' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'On display' })).toBeDisabled()
-  })
-
-  it('says why only when the cabinet could not be loaded, not on every short read', () => {
-    const { unmount } = renderWith('loading')
-    expect(screen.queryByText(/hasn't loaded/)).toBeNull()
-    unmount()
-    renderWith('unavailable')
-    expect(screen.getAllByText(/hasn't loaded/)).toHaveLength(2)
   })
 })

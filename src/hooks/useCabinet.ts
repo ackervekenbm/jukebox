@@ -137,7 +137,8 @@ export function useCabinet({
     releases,
     token,
     enabled,
-    paused: !collectionReady,
+    // Without shelves nothing reads the notes, so don't spend Discogs calls on them.
+    paused: !collectionReady || cabinets[0].slots.length === 0,
     overrides,
   })
   const sleeves = useMemo<SleeveFacts>(() => ({ notes, overrides }), [notes, overrides])

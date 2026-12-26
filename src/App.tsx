@@ -27,6 +27,7 @@ import {
   type ViewMode,
 } from './utils/collection'
 import { CabinetScreen } from './components/CabinetScreen'
+import { describeLocation } from './utils/cabinet'
 import { isGatefold, sizeClassOf, sleeveSource } from './utils/physical'
 import { useCabinet } from './hooks/useCabinet'
 import { useDebounced } from './hooks/useDebounced'
@@ -206,6 +207,8 @@ export default function App() {
     // The release-notes scan only runs while the cabinet itself shows.
     collectionReady: showCabinet && status === 'idle',
   })
+
+  const cabinetInUse = cabinet.cabinet.slots.length > 0
 
   const { close: closeDetail } = detail
   const { deselect: deselectView } = savedViews
@@ -470,15 +473,14 @@ export default function App() {
           position={
             detail.stack ? { index: detail.stack.index + 1, total: detail.stack.pressings.length } : undefined
           }
-          cabinetState={
-            cabinet.ready ? 'ready' : cabinet.status === 'offline' || cabinet.status === 'error' ? 'unavailable' : 'loading'
-          }
+          cabinetReady={cabinet.ready}
+          location={cabinet.ready ? describeLocation(cabinet.plan, selected.key) : null}
           displayed={cabinet.displayed.some((record) => record.instanceId === selected.instanceId)}
-          onToggleDisplayed={settings ? () => cabinet.toggleDisplayed(selected) : undefined}
+          onToggleDisplayed={cabinetInUse ? () => cabinet.toggleDisplayed(selected) : undefined}
           gatefold={isGatefold(selected, cabinet.sleeves)}
           gatefoldSource={sleeveSource(selected, cabinet.sleeves)}
           onToggleGatefold={
-            settings && sizeClassOf(selected) !== 'other'
+            cabinetInUse && sizeClassOf(selected) !== 'other'
               ? () => cabinet.toggleGatefold(selected)
               : undefined
           }

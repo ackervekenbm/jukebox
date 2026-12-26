@@ -407,12 +407,25 @@ describe('CabinetScreen', () => {
 
   it('says what to do when there are no shelves', () => {
     const cabinet = cabinetOf([])
-    setState(cabinet, planOf(cabinet, [], { unplaced: releases }))
+    const plan = planOf(cabinet, [], { unplaced: releases, conflicts: [{ type: 'unplaced', count: 2 }] })
+    setState(cabinet, plan, { displayed: [releases[1]] })
     renderScreen()
 
     expect(screen.getByText(/No shelves yet/)).toBeInTheDocument()
     expect(screen.getByText('0 shelves')).toBeInTheDocument()
-    expect(within(screen.getByRole('button', { name: /^Without a shelf/ })).getByText('2 records')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add shelf' })).toBeEnabled()
+    // Not in use yet: no warnings, no records, no layout settings.
+    expect(screen.getByText('2 releases')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Cabinet warnings' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/without a shelf|on display/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+  })
+
+  it('does not claim there are no shelves before the cabinet has loaded', () => {
+    const cabinet = cabinetOf([])
+    setState(cabinet, planOf(cabinet, []), { ready: false, status: 'loading' })
+    renderScreen()
+    expect(screen.queryByText(/No shelves yet/)).not.toBeInTheDocument()
   })
 
   it('lists the records on display apart, and opens one to put it back', () => {

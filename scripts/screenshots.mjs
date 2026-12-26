@@ -107,6 +107,18 @@ async function shot(page, name) {
   }
 
   await setTheme(page, 'midnight')
+  // The cabinet starts empty; the server may still hold shelves from an earlier run.
+  await page.getByRole('button', { name: 'Record cabinet' }).click()
+  await page.waitForFunction(() => document.querySelector('.cabinet-sync')?.textContent === 'Synced')
+  const shelves = await page.locator('.cabinet-slot-toggle').count()
+  for (const size of ['75', '75', '16'].slice(shelves)) {
+    await page.getByRole('button', { name: 'Add shelf' }).click()
+    await page.getByRole('spinbutton', { name: 'Shelf size' }).fill(size)
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+  }
+  await settle(page)
+  await page.keyboard.press('Escape')
+
   await page.getByRole('button', { name: /Dust & Daylight/ }).first().click()
   await page.waitForSelector('.tracklist')
   await page.locator('.detail-card .card-scroll').evaluate((element) => element.scrollTo(0, 250))
@@ -120,12 +132,6 @@ async function shot(page, name) {
   await page.getByRole('radio', { name: 'Artists' }).click()
 
   await page.getByRole('button', { name: 'Record cabinet' }).click()
-  const shelves = await page.locator('.cabinet-slot-toggle').count()
-  for (let shelf = shelves; shelf < 3; shelf++) {
-    await page.getByRole('button', { name: 'Add shelf' }).click()
-    await page.getByRole('spinbutton', { name: 'Shelf size' }).fill('16')
-    await page.getByRole('button', { name: 'Add', exact: true }).click()
-  }
   await settle(page)
   await page.getByRole('button', { name: /^Shelf 1,/ }).click()
   // Scroll only the cabinet's list (scrollIntoView would also move the

@@ -106,10 +106,11 @@ from the screenshots, so nothing goes over the network. The demo commands assume
 <details>
 <summary><strong>The record cabinet</strong></summary>
 
-The cabinet icon opens a planner for your physical shelves. Add shelves, set how many records each holds (1–500), and the app lays out your collection automatically:
+The cabinet icon opens a planner for your physical shelves. It starts empty and stays out of the way until you add a shelf. Set how many records each shelf holds (1–500), and the app lays out your collection automatically:
 
 - Shelves follow the main view's order: artists by filing name, and within each artist the same **Year** or **A–Z** order.
 - **Shelf space is counted realistically.** A double LP takes two spaces, and so does a gatefold sleeve. Gatefolds are found in the format details, or in the release notes, which are checked once in the background while the cabinet is open. The check understands English, German, French, Italian, Spanish, Dutch and Japanese. Records that take two spaces are marked `2×`.
+- **Every record says where it is.** Its details show the shelf, whether it is near the beginning, middle or end, and the records on either side.
 - **Tap a record** to open its details. There you can correct the gatefold call, or mark a copy as **on display** elsewhere so it doesn't need a shelf.
 - **Separate sizes** (optional) gives each size shelves of its own, in this order: 12" records, box sets, 10", 7", then CDs and tapes.
 - **Warnings** appear when sizes have to share a shelf, an artist is split across shelves, records are out of order because shelves are nearly full, or records fit nowhere.

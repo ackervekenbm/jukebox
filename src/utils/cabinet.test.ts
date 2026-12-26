@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { compareReleases, groupReleases, toDisplayRelease } from './collection'
 import { artist, fakeRecord, release } from '../test/factories'
-import { conflictLabel, planCabinet, sortInShelfOrder } from './cabinet'
+import { conflictLabel, describeLocation, planCabinet, sortInShelfOrder } from './cabinet'
 
 const cabinetWith = (capacities: number[]) => ({
   id: 'cab',
@@ -655,5 +655,46 @@ describe('planCabinet', () => {
       options: { sort: 'byName', separateSizeClasses: true },
     })
     expect(keysIn(plan.slots[0].records)).toEqual(['2-2', '1-1'])
+  })
+})
+
+describe('describeLocation', () => {
+  const shelfOf = (artists: string[], capacities = [20], doubles: string[] = []) => {
+    const releases = artists.map((name) =>
+      fakeRecord({
+        artist: name,
+        title: `${name}1`,
+        formatText: doubles.includes(name) ? 'Vinyl · LP · Gatefold' : 'Vinyl · LP',
+      }),
+    )
+    const plan = planCabinet({ releases, cabinet: cabinetWith(capacities) })
+    return (name: string) =>
+      describeLocation(plan, releases.find((record) => record.artistName === name)!.key)
+  }
+
+  it('says roughly where on the shelf, and between which records', () => {
+    const at = shelfOf(['A', 'B', 'C', 'D', 'E', 'F', 'G'])
+    expect(at('A')).toEqual({ place: 'Shelf 1 · first on the shelf', neighbours: 'Before B – B1' })
+    expect(at('B')).toEqual({ place: 'Shelf 1 · near the beginning', neighbours: 'Between A – A1 and C – C1' })
+    expect(at('D')?.place).toBe('Shelf 1 · near the middle')
+    expect(at('F')?.place).toBe('Shelf 1 · near the end')
+    expect(at('G')).toEqual({ place: 'Shelf 1 · last on the shelf', neighbours: 'After F – F1' })
+  })
+
+  it('measures by shelf space, not by counting records', () => {
+    // Fourth of five either way, but gatefolds D and E take four of the seven spaces.
+    expect(shelfOf(['A', 'B', 'C', 'D', 'E'], [20])('D')?.place).toBe('Shelf 1 · near the end')
+    expect(shelfOf(['A', 'B', 'C', 'D', 'E'], [20], ['D', 'E'])('D')?.place).toBe('Shelf 1 · near the middle')
+  })
+
+  it('numbers the shelf by position, and names no neighbour when it is alone', () => {
+    const at = shelfOf(['A', 'B'], [1, 1])
+    expect(at('B')).toEqual({ place: 'Shelf 2 · the only record on the shelf' })
+  })
+
+  it('says when a record has no shelf, and nothing about one that is not in the plan', () => {
+    const at = shelfOf(['A', 'B'], [1])
+    expect(at('B')).toEqual({ place: 'Without a shelf: add one or make one bigger' })
+    expect(describeLocation(planCabinet({ releases: [], cabinet: cabinetWith([5]) }), 'x')).toBeNull()
   })
 })

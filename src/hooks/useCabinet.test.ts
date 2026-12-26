@@ -43,6 +43,13 @@ const releases = [release('A', 'One'), release('B', 'Two')]
 const useIt = (overrides: Partial<Parameters<typeof useCabinet>[0]> = {}) =>
   useCabinet({ username: 'alice', token: 'tok', releases, enabled: true, ...overrides })
 
+/** A cabinet starts empty; most tests need shelves to work with. */
+const addTwoShelves = (result: { current: ReturnType<typeof useCabinet> }) =>
+  act(() => {
+    result.current.addSlot()
+    result.current.addSlot()
+  })
+
 beforeEach(() => {
   vi.restoreAllMocks()
   scan.notes = {}
@@ -55,11 +62,8 @@ afterEach(() => {
 })
 
 describe('helpers', () => {
-  it('starts with two shelves at LP capacity in a record cabinet', () => {
-    const cabinet = defaultCabinet()
-    expect(cabinet.name).toBe('Record Cabinet')
-    expect(cabinet.slots).toHaveLength(2)
-    expect(cabinet.slots.map((slot) => slot.capacity)).toEqual([75, 75])
+  it('starts without shelves', () => {
+    expect(defaultCabinet()).toEqual({ id: 'main', name: 'Record Cabinet', slots: [] })
   })
 
   it('gives a new shelf an id no other shelf has', () => {
@@ -180,6 +184,7 @@ describe('useCabinet', () => {
 
     const { result } = renderHook(() => useIt())
     await act(async () => {})
+    addTwoShelves(result)
     expect(result.current.plan.placements[releases[0].key]).toBeDefined()
 
     act(() => result.current.toggleDisplayed(releases[0]))
@@ -324,8 +329,8 @@ describe('useCabinet', () => {
 
     expect(pushSpy).toHaveBeenCalledTimes(2)
     expect(pushSpy.mock.calls[1][2]).toBe('"r5"')
-    // The local edit (a third shelf) survives the rebase.
-    expect(result.current.cabinet.slots).toHaveLength(3)
+    // The local edit (a new shelf) survives the rebase.
+    expect(result.current.cabinet.slots).toHaveLength(1)
     expect(result.current.status).toBe('synced')
   })
 
@@ -754,7 +759,7 @@ describe('useCabinet', () => {
 
     expect(putSpy).not.toHaveBeenCalled()
     expect(result.current.status).toBe('local')
-    expect(result.current.cabinet.slots).toHaveLength(2)
+    expect(result.current.cabinet.slots).toHaveLength(0)
   })
 
   it('removes every shelf, so the layout can start over', async () => {
@@ -764,6 +769,7 @@ describe('useCabinet', () => {
 
     const { result } = renderHook(() => useIt())
     await waitFor(() => expect(result.current.status).toBe('synced'))
+    addTwoShelves(result)
 
     act(() => result.current.removeSlot('slot-1'))
     act(() => result.current.removeSlot('slot-2'))
@@ -781,6 +787,7 @@ describe('useCabinet', () => {
 
     const { result } = renderHook(() => useIt())
     await waitFor(() => expect(result.current.status).toBe('synced'))
+    addTwoShelves(result)
 
     act(() => result.current.addSlot())
     act(() => result.current.removeSlot('slot-2'))
@@ -803,6 +810,7 @@ describe('useCabinet', () => {
       scan.notes = { [String(releases[0].id)]: 'Gatefold sleeve.' }
       const { result } = renderHook(() => useIt())
       await waitFor(() => expect(result.current.status).toBe('synced'))
+      addTwoShelves(result)
 
       const units = result.current.plan.slots.flatMap((slot) => slot.records.map((record) => record.units))
       expect(units.sort()).toEqual([1, 2])
@@ -827,6 +835,7 @@ describe('useCabinet', () => {
       scan.notes = { [String(releases[0].id)]: 'Gatefold sleeve.' }
       const { result } = renderHook(() => useIt())
       await waitFor(() => expect(result.current.status).toBe('synced'))
+      addTwoShelves(result)
 
       act(() => result.current.toggleGatefold(releases[0]))
       expect(result.current.sleeves.overrides).toEqual({ [String(releases[0].id)]: false })
@@ -843,14 +852,18 @@ describe('useCabinet', () => {
       await waitFor(() => expect(result.current.sleeves.overrides).toEqual(stored.sleeves))
     })
 
-    it('holds the release-notes scan until the collection has loaded', () => {
+    it('holds the release-notes scan until the collection has loaded and there is a shelf', async () => {
       vi.spyOn(store, 'getCabinet').mockResolvedValue(null)
-      const { rerender } = renderHook(({ ready }) => useIt({ token: null, collectionReady: ready }), {
-        initialProps: { ready: false },
+      vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+      const { result, rerender } = renderHook(({ ready }) => useIt({ token: null, collectionReady: ready }), {
+        initialProps: { ready: true },
       })
+      await waitFor(() => expect(result.current.ready).toBe(true))
       expect(scan.paused.at(-1)).toBe(true)
-      rerender({ ready: true })
+      addTwoShelves(result)
       expect(scan.paused.at(-1)).toBe(false)
+      rerender({ ready: false })
+      expect(scan.paused.at(-1)).toBe(true)
     })
 
     it('toggles a call made before the notes agreed with it back to standard, in one press', async () => {
@@ -926,6 +939,7 @@ describe('useCabinet', () => {
 
     const { result } = renderHook(() => useIt())
     await act(async () => {})
+    addTwoShelves(result)
 
     // Remove shelf 2; its push goes out and hangs.
     act(() => {
@@ -988,6 +1002,7 @@ describe('useCabinet', () => {
     vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: null, etag: '"r0"' })
     const { result } = renderHook(() => useIt())
     await waitFor(() => expect(result.current.status).toBe('synced'))
+    addTwoShelves(result)
 
     act(() => result.current.updateSlot('slot-1', { capacity: 30 }))
     let removed: ReturnType<typeof result.current.removeSlot> = null
@@ -1010,6 +1025,7 @@ describe('useCabinet', () => {
     vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: null, etag: '"r0"' })
     const { result } = renderHook(() => useIt())
     await waitFor(() => expect(result.current.status).toBe('synced'))
+    addTwoShelves(result)
 
     let removed: ReturnType<typeof result.current.removeSlot> = null
     act(() => {

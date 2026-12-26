@@ -188,6 +188,15 @@
   color: var(--text);
 }
 
+.detail-location {
+  margin-bottom: 10px;
+}
+
+.detail-location p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .detail-display {
   display: flex;
   align-items: center;
