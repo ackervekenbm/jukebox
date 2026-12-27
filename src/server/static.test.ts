@@ -28,6 +28,11 @@ afterAll(() => {
 })
 
 describe('static files', () => {
+  it('refuses to be shown inside another page', async () => {
+    const res = await request(app).get('/index.html')
+    expect(res.headers['content-security-policy']).toBe("frame-ancestors 'none'")
+  })
+
   const cacheControl = async (url: string) => (await request(app).get(url).expect(200)).headers['cache-control']
 
   it('caches build files for good, as their names change with their content', async () => {
