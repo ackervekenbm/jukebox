@@ -37,6 +37,11 @@ async function requireUser(req: Request, res: Response): Promise<string | null> 
 export function createApp(): express.Express {
   const app = express()
   app.disable('x-powered-by')
+  // Your Discogs token is in the browser: a page that frames it could steer your clicks into it (clickjacking).
+  app.use((_req, res, next) => {
+    res.set('Content-Security-Policy', "frame-ancestors 'none'")
+    next()
+  })
   app.use(express.json({ limit: SYNC_BODY_LIMIT_BYTES }))
 
   app.get('/api/health', (_req, res) => {

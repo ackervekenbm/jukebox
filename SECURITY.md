@@ -27,6 +27,8 @@ when judging impact:
   proxy to other hosts.
 - **The sync store** (SQLite in `/app/data`) holds each user's record-cabinet
   layout, keyed by the Discogs username the token belongs to.
+- **Not inside another page.** Browsers refuse to show it in a frame on any
+  site, so no page can steer your clicks into it.
 - **Plain HTTP** on the LAN is a supported setup. For anything reachable from
   outside your network, put it behind HTTPS (see
   [docs/deploy/https-and-offline.md](docs/deploy/https-and-offline.md)).
