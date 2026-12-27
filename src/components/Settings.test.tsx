@@ -126,7 +126,7 @@ describe('About', () => {
     renderSettings()
     expect(screen.getByText('development build')).toBeInTheDocument()
     expect(href('ackervekenbm/jukebox')).toBe('https://github.com/ackervekenbm/jukebox')
-    expect(href('Report an issue')).toBe('https://github.com/ackervekenbm/jukebox/issues')
+    expect(href('Report an issue')).toBe('https://github.com/ackervekenbm/jukebox/issues/new?template=bug.yml&version=dev')
     expect(href('ackervekenbm')).toBe('https://github.com/ackervekenbm')
     expect(href('AGPL-3.0-or-later')).toBe('https://github.com/ackervekenbm/jukebox/blob/main/LICENSE')
   })
