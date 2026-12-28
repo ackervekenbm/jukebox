@@ -10,7 +10,8 @@ import path from 'node:path'
 import request from 'supertest'
 
 const root = mkdtempSync(path.join(tmpdir(), 'jukebox-static-'))
-const dist = path.join(root, 'dist')
+// Under a dot folder, like an install in ~/.local.
+const dist = path.join(root, '.local', 'dist')
 for (const file of ['index.html', 'sw.js', 'icons/icon-192.png', 'assets/index-abc123.js']) {
   mkdirSync(path.dirname(path.join(dist, file)), { recursive: true })
   writeFileSync(path.join(dist, file), file)
@@ -31,6 +32,11 @@ describe('static files', () => {
   it('refuses to be shown inside another page', async () => {
     const res = await request(app).get('/index.html')
     expect(res.headers['content-security-policy']).toBe("frame-ancestors 'none'")
+  })
+
+  it('answers any other path with the app, also when installed under a dot folder', async () => {
+    const res = await request(app).get('/some/page').expect(200)
+    expect(res.text).toBe('index.html')
   })
 
   const cacheControl = async (url: string) => (await request(app).get(url).expect(200)).headers['cache-control']
