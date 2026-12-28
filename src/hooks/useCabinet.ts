@@ -291,15 +291,18 @@ export function useCabinet({
         return
       }
       const run = async () => {
-        await pushOnce(startDoc, startRevision)
-        while (queued.current) {
-          queued.current = false
-          await latestPushOnce.current(live.current.doc, live.current.revision)
+        try {
+          await pushOnce(startDoc, startRevision)
+          while (queued.current) {
+            queued.current = false
+            await latestPushOnce.current(live.current.doc, live.current.revision)
+          }
+        } finally {
+          // Here and not in a later step: a push asked for in between would never be sent.
+          inFlight.current = null
         }
       }
-      inFlight.current = run().finally(() => {
-        inFlight.current = null
-      })
+      inFlight.current = run()
       await inFlight.current
     },
     [pushOnce],
