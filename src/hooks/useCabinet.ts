@@ -278,7 +278,7 @@ export function useCabinet({
 
   // One push at a time: a push asked for while another is in flight waits for
   // it, then sends the latest local copy from the revision it saved.
-  const inFlight = useRef(false)
+  const inFlight = useRef<Promise<void> | null>(null)
   // The account can change meanwhile; a waiting push belongs to the current one.
   const latestPushOnce = useRef(pushOnce)
   useEffect(() => {
@@ -290,16 +290,17 @@ export function useCabinet({
         queued.current = true
         return
       }
-      inFlight.current = true
-      try {
+      const run = async () => {
         await pushOnce(startDoc, startRevision)
         while (queued.current) {
           queued.current = false
           await latestPushOnce.current(live.current.doc, live.current.revision)
         }
-      } finally {
-        inFlight.current = false
       }
+      inFlight.current = run().finally(() => {
+        inFlight.current = null
+      })
+      await inFlight.current
     },
     [pushOnce],
   )
@@ -320,6 +321,8 @@ export function useCabinet({
           storedUnread.current = true
           return null
         }))
+      // Then the newest edits are only on screen: let their push finish first.
+      if (storedUnread.current) await inFlight.current
       if (cancelled) return
       if (onScreen) {
         // Nothing to restore.

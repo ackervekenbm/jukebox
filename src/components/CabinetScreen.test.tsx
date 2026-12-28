@@ -316,6 +316,10 @@ describe('CabinetScreen', () => {
       const undo = within(message).getByRole('button', { name: 'Undo' })
 
       act(() => undo.focus())
+      act(() => {
+        vi.advanceTimersByTime(20_000)
+      })
+      expect(message).toHaveTextContent('Shelf 1 removed')
       fireEvent.mouseEnter(undo)
       fireEvent.mouseLeave(undo) // still focused
       act(() => {

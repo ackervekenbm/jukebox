@@ -372,6 +372,43 @@ describe('useCabinet', () => {
     expect(result.current.dirty).toBe(false)
   })
 
+  it('keeps an edit made during a save when reopened at once and this browser cannot be read', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const read = vi.spyOn(store, 'getCabinet').mockResolvedValue(null)
+    vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    const server: { doc: CabinetDoc | null; rev: number } = { doc: null, rev: 0 }
+    vi.spyOn(syncApi, 'fetchCabinet').mockImplementation(async () => ({ doc: server.doc, etag: `"r${server.rev}"` }))
+    let answerFirst!: () => void
+    const firstAnswer = new Promise<void>((resolve) => (answerFirst = resolve))
+    vi.spyOn(syncApi, 'pushCabinet').mockImplementation(async (_token, doc) => {
+      if (server.rev === 0) await firstAnswer
+      server.doc = doc
+      server.rev++
+      return { doc, etag: `"r${server.rev}"` }
+    })
+
+    const { result, rerender } = renderHook((props: { enabled: boolean }) => useIt(props), {
+      initialProps: { enabled: true },
+    })
+    await act(async () => {})
+    act(() => result.current.addSlot())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PUSH_DEBOUNCE_MS)
+    })
+    act(() => result.current.addSlot())
+    read.mockRejectedValue(new Error('closed'))
+    await act(async () => rerender({ enabled: false }))
+    await act(async () => rerender({ enabled: true }))
+    await act(async () => answerFirst())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PUSH_DEBOUNCE_MS)
+    })
+
+    expect(server.doc?.cabinets[0].slots).toHaveLength(2)
+    expect(result.current.cabinet.slots).toHaveLength(2)
+  })
+
   it('rebases and retries when the server has a newer revision', async () => {
     vi.useFakeTimers()
     vi.spyOn(store, 'getCabinet').mockResolvedValue(null)
