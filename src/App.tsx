@@ -432,7 +432,7 @@ export default function App() {
                       Check Discogs again
                     </button>
                   ) : folderReleases.length === 0 ? (
-                    <button type="button" onClick={() => setFolderSelection([])}>
+                    <button type="button" onClick={() => onFolderChange(0)}>
                       Show all folders
                     </button>
                   ) : !activeView ? (

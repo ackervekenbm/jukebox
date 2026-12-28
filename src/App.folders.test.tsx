@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import { fetchCollection } from './api/discogs'
 import { clearAllLocalData } from './db/wipe'
 import { artist, release } from './test/factories'
 import type { DiscogsCollectionFolder, DiscogsCollectionRelease } from './types/discogs'
@@ -153,6 +154,19 @@ describe('folder chips are multi-select', () => {
     await user.click(screen.getByRole('button', { name: 'Show all folders' }))
     expect(chip('All')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('Moving Pictures')).toBeInTheDocument()
+  })
+
+  it('shows a new folder only once its records are in, so it never looks empty', async () => {
+    await renderApp()
+    cleanup()
+    const folders = api.folders
+    api.folders = [...folders, { id: 12, name: 'Wishes', count: 3 }]
+    vi.mocked(fetchCollection).mockRejectedValueOnce(new Error('Discogs is away'))
+    await renderApp()
+    api.folders = folders
+
+    await screen.findByText(/Discogs is away/)
+    expect(screen.queryByRole('button', { name: /^Wishes/ })).toBeNull()
   })
 
   it('says an empty collection is empty, and can look again', async () => {
