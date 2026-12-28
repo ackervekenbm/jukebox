@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import { fetchCollection } from './api/discogs'
 import { clearAllLocalData } from './db/wipe'
 import { artist, release } from './test/factories'
 import type { DiscogsCollectionFolder, DiscogsCollectionRelease } from './types/discogs'
@@ -139,6 +140,45 @@ describe('folder chips are multi-select', () => {
     expect(chip('Bram')).toHaveAttribute('aria-pressed', 'false')
     expect(chip('Laura')).toHaveAttribute('aria-pressed', 'false')
     expect(summary()).toHaveTextContent('4 releases')
+  })
+
+  it('says an empty folder is empty, with a way back to every folder', async () => {
+    const folders = api.folders
+    api.folders = [...folders, { id: 12, name: 'Wishes', count: 0 }]
+    const user = await renderApp()
+    api.folders = folders
+
+    await user.click(chip('Wishes'))
+    expect(screen.getByText('This folder is empty.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show all folders' }))
+    expect(chip('All')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Moving Pictures')).toBeInTheDocument()
+  })
+
+  it('shows a new folder only once its records are in, so it never looks empty', async () => {
+    await renderApp()
+    cleanup()
+    const folders = api.folders
+    api.folders = [...folders, { id: 12, name: 'Wishes', count: 3 }]
+    vi.mocked(fetchCollection).mockRejectedValueOnce(new Error('Discogs is away'))
+    await renderApp()
+    api.folders = folders
+
+    await screen.findByText(/Discogs is away/)
+    expect(screen.queryByRole('button', { name: /^Wishes/ })).toBeNull()
+  })
+
+  it('says an empty collection is empty, and can look again', async () => {
+    const releases = api.releases
+    api.releases = []
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText(/^Your Discogs collection is empty/)
+
+    api.releases = releases
+    await user.click(screen.getByRole('button', { name: 'Check Discogs again' }))
+    expect(await screen.findByText('Moving Pictures')).toBeInTheDocument()
   })
 
   it('searches across the union of the selected folders', async () => {

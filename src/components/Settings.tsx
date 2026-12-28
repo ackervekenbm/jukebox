@@ -110,7 +110,8 @@ export function SettingsForm({
                 >
                   Generate a token
                 </a>{' '}
-                &middot; It stays in your browser, never sent anywhere else.
+                &middot; It stays in this browser. Your Jukebox server only passes
+                it on to Discogs, and never stores it.
               </span>
             </label>
 
