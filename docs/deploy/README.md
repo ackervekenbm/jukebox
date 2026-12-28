@@ -47,7 +47,7 @@ Whichever route you pick:
 port forwarding, no Tailscale Funnel, no VPS without a firewall in front. If it
 is reachable from the internet:
 
-- anyone can use its `/discogs` proxy, and Discogs sees those requests coming
+- anyone with a Discogs token can use its `/discogs` proxy, and Discogs sees those requests coming
   from your IP and your User-Agent;
 - any Discogs account holder can store a cabinet document (up to 256 KB) on
   your server;
@@ -69,7 +69,7 @@ listens on `127.0.0.1` by default; `HOST=0.0.0.0` opens it to every interface.
 | Web app files | `CLIENT_DIST` (default `./dist`) |
 | Health | `GET /api/health` → `200 {"ok":true,"db":true}` ([what it checks](operations.md#health-and-monitoring)) |
 | Sync | `GET`/`PUT /api/sync/cabinet`, authenticated with the user's own Discogs token |
-| Discogs proxy | `GET`/`HEAD /discogs/*`, passes Discogs' rate-limit headers through |
+| Discogs proxy | `GET`/`HEAD /discogs/*`, with the user's own Discogs token (`401` without); passes Discogs' rate-limit headers through |
 | Prerequisites | Node **22+** (the image ships it) on a **64-bit** `x64`/`arm64` OS; nothing is compiled during install |
 
 All settings are environment variables; the full list is in

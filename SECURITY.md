@@ -22,8 +22,8 @@ when judging impact:
 - **Discogs tokens** stay in the browser (localStorage). The server checks a
   token against Discogs on each sync request, remembers the answer for ten
   minutes in memory, and never writes tokens to disk or logs.
-- **The `/discogs` proxy** forwards only `GET`/`HEAD` requests to the Discogs
-  API, so the browser never calls Discogs cross-origin. It is not an open
+- **The `/discogs` proxy** forwards only `GET`/`HEAD` requests that carry a
+  Discogs token to the Discogs API, so the browser never calls Discogs cross-origin. It is not an open
   proxy to other hosts.
 - **The sync store** (SQLite in `/app/data`) holds each user's record-cabinet
   layout, keyed by the Discogs username the token belongs to.
