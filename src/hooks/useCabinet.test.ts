@@ -347,6 +347,31 @@ describe('useCabinet', () => {
     expect(pushSpy).toHaveBeenCalledTimes(1)
   })
 
+  it('does not send an edit twice when the cabinet closes while it is being saved', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(store, 'getCabinet').mockResolvedValue(null)
+    vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: null, etag: '"r0"' })
+    let answer!: (saved: syncApi.SyncSnapshot) => void
+    const pushSpy = vi
+      .spyOn(syncApi, 'pushCabinet')
+      .mockImplementation(() => new Promise((resolve) => (answer = resolve)))
+
+    const { result, rerender } = renderHook((props: { enabled: boolean }) => useIt(props), {
+      initialProps: { enabled: true },
+    })
+    await act(async () => {})
+    act(() => result.current.addSlot())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PUSH_DEBOUNCE_MS)
+    })
+    await act(async () => rerender({ enabled: false }))
+    await act(async () => answer({ doc: docWith('x'), etag: '"r1"' }))
+
+    expect(pushSpy).toHaveBeenCalledTimes(1)
+    expect(result.current.dirty).toBe(false)
+  })
+
   it('rebases and retries when the server has a newer revision', async () => {
     vi.useFakeTimers()
     vi.spyOn(store, 'getCabinet').mockResolvedValue(null)

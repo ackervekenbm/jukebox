@@ -100,15 +100,15 @@ function CapacityInput({
 }
 
 /** "Shelf n removed · Undo", for a while; longer when pointed at or focused, so it can't vanish under you. */
-function UndoMessage({ name, onUndo, onDone }: { name: string; onUndo: () => void; onDone: () => void }) {
+function UndoMessage({ removed, onUndo, onDone }: { removed: { name: string }; onUndo: () => void; onDone: () => void }) {
   const [held, setHeld] = useState(false)
   useEffect(() => {
     if (held) return
     const timer = setTimeout(onDone, UNDO_MS)
     return () => clearTimeout(timer)
-    // A new onDone must not restart the clock; the caller's key does.
+    // Every removal starts the clock again; a new onDone must not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [held])
+  }, [held, removed])
   return (
     <div
       className="cabinet-undo"
@@ -117,7 +117,7 @@ function UndoMessage({ name, onUndo, onDone }: { name: string; onUndo: () => voi
       onFocus={() => setHeld(true)}
       onBlur={(event) => setHeld(event.currentTarget.matches(':hover'))}
     >
-      <span>{name} removed</span>
+      <span>{removed.name} removed</span>
       <button type="button" onClick={onUndo}>
         Undo
       </button>
@@ -657,12 +657,7 @@ export function CabinetScreen({
           {/* Always rendered, so screen readers announce the message when it appears. */}
           <div className="cabinet-undo-region" role="status" aria-label="Removed shelf">
             {removed && (
-              <UndoMessage
-                key={removed.slot.id}
-                name={removed.name}
-                onUndo={handleUndo}
-                onDone={() => setRemoved(null)}
-              />
+              <UndoMessage removed={removed} onUndo={handleUndo} onDone={() => setRemoved(null)} />
             )}
           </div>
         </div>

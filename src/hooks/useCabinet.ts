@@ -202,6 +202,9 @@ export function useCabinet({
   // before it must not write its answer into the cabinet that is there now.
   const resets = useRef(0)
 
+  /** A push was asked for while another is in flight; see `push`. */
+  const queued = useRef(false)
+
   /**
    * Pushes a document, rebasing and retrying while the server reports a newer
    * revision. Gives up after a few rounds so a rebase loop cannot spin.
@@ -237,6 +240,9 @@ export function useCabinet({
             setDirty(false)
             setStatus('synced')
             persist(nextDoc, savedRevision, false)
+            // Closing meanwhile asked for this same edit; a second push could
+            // replace what another device saves in between.
+            queued.current = false
           } else {
             // Newer edits are waiting; they stay dirty and get their own push.
             persist(live.current.doc, savedRevision, true)
@@ -273,7 +279,6 @@ export function useCabinet({
   // One push at a time: a push asked for while another is in flight waits for
   // it, then sends the latest local copy from the revision it saved.
   const inFlight = useRef(false)
-  const queued = useRef(false)
   // The account can change meanwhile; a waiting push belongs to the current one.
   const latestPushOnce = useRef(pushOnce)
   useEffect(() => {
