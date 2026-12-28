@@ -282,6 +282,18 @@ export default function App() {
     setShowSettings(true)
   }
 
+  const emptyMessage = () => {
+    if (releases.length === 0) {
+      return 'Your Discogs collection is empty. Records you add on Discogs show up here.'
+    }
+    if (folderReleases.length === 0) {
+      return folderSelection.length > 1 ? 'These folders are empty.' : 'This folder is empty.'
+    }
+    return activeView
+      ? `Nothing matches “${activeView.name}”${folderScopeLabel}.`
+      : 'No releases match your search or filters.'
+  }
+
   const isLoadingFirst = status === 'loading' && releases.length === 0
   const isLoadingFailed = status === 'error' && releases.length === 0
 
@@ -410,28 +422,35 @@ export default function App() {
           </div>
 
           {grouped.length === 0 ? (
-            <div className="full-state empty">
-              <p>
-                {activeView
-                  ? `Nothing matches “${activeView.name}”${folderScopeLabel}.`
-                  : 'No releases match your search or filters.'}
-              </p>
-              <div className="empty-actions">
-                {!activeView ? (
-                  <button type="button" onClick={savedViews.clear}>
-                    Clear search &amp; filters
-                  </button>
-                ) : viewDirty ? (
-                  <button type="button" onClick={() => savedViews.apply(activeView)}>
-                    Revert to “{activeView.name}”
-                  </button>
-                ) : (
-                  <button type="button" onClick={savedViews.clear}>
-                    Show all releases
-                  </button>
-                )}
+            // Before the first answer nothing is known to be empty.
+            fetchedAt && (
+              <div className="full-state empty">
+                <p>{emptyMessage()}</p>
+                <div className="empty-actions">
+                  {releases.length === 0 ? (
+                    <button type="button" onClick={refresh}>
+                      Check Discogs again
+                    </button>
+                  ) : folderReleases.length === 0 ? (
+                    <button type="button" onClick={() => setFolderSelection([])}>
+                      Show all folders
+                    </button>
+                  ) : !activeView ? (
+                    <button type="button" onClick={savedViews.clear}>
+                      Clear search &amp; filters
+                    </button>
+                  ) : viewDirty ? (
+                    <button type="button" onClick={() => savedViews.apply(activeView)}>
+                      Revert to “{activeView.name}”
+                    </button>
+                  ) : (
+                    <button type="button" onClick={savedViews.clear}>
+                      Show all releases
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+            )
           ) : viewMode === 'recent' ? (
             <RecentList sections={recentSections} onSelectRelease={detail.openRelease} />
           ) : (

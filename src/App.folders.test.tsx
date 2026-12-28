@@ -141,6 +141,32 @@ describe('folder chips are multi-select', () => {
     expect(summary()).toHaveTextContent('4 releases')
   })
 
+  it('says an empty folder is empty, with a way back to every folder', async () => {
+    const folders = api.folders
+    api.folders = [...folders, { id: 12, name: 'Wishes', count: 0 }]
+    const user = await renderApp()
+    api.folders = folders
+
+    await user.click(chip('Wishes'))
+    expect(screen.getByText('This folder is empty.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show all folders' }))
+    expect(chip('All')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Moving Pictures')).toBeInTheDocument()
+  })
+
+  it('says an empty collection is empty, and can look again', async () => {
+    const releases = api.releases
+    api.releases = []
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText(/^Your Discogs collection is empty/)
+
+    api.releases = releases
+    await user.click(screen.getByRole('button', { name: 'Check Discogs again' }))
+    expect(await screen.findByText('Moving Pictures')).toBeInTheDocument()
+  })
+
   it('searches across the union of the selected folders', async () => {
     const user = await renderApp()
 
