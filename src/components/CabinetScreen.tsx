@@ -42,7 +42,7 @@ function parseShelfSize(value: string): number | null {
 
 const SHELF_SIZE_ERROR = `Enter a whole number from ${MIN_SHELF_SIZE} to ${MAX_SHELF_SIZE}.`
 
-/** How long "Shelf n removed · Undo" stays up. */
+/** How long "Shelf n removed · Undo" stays up once it is let go. */
 const UNDO_MS = 8000
 
 // The main view's in-artist order, with its labels; artists always come first.
@@ -95,6 +95,32 @@ function CapacityInput({
           {SHELF_SIZE_ERROR}
         </p>
       )}
+    </div>
+  )
+}
+
+/** "Shelf n removed · Undo", for a while; longer when pointed at or focused, so it can't vanish under you. */
+function UndoMessage({ name, onUndo, onDone }: { name: string; onUndo: () => void; onDone: () => void }) {
+  const [held, setHeld] = useState(false)
+  useEffect(() => {
+    if (held) return
+    const timer = setTimeout(onDone, UNDO_MS)
+    return () => clearTimeout(timer)
+    // A new onDone must not restart the clock; the caller's key does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held])
+  return (
+    <div
+      className="cabinet-undo"
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={(event) => setHeld(event.currentTarget.contains(document.activeElement))}
+      onFocus={() => setHeld(true)}
+      onBlur={(event) => setHeld(event.currentTarget.matches(':hover'))}
+    >
+      <span>{name} removed</span>
+      <button type="button" onClick={onUndo}>
+        Undo
+      </button>
     </div>
   )
 }
@@ -193,12 +219,6 @@ export function CabinetScreen({
     if (target === 'add') addButtonRef.current?.focus()
     else headerRefs.current.get(target)?.focus()
   })
-
-  useEffect(() => {
-    if (!removed) return
-    const timer = setTimeout(() => setRemoved(null), UNDO_MS)
-    return () => clearTimeout(timer)
-  }, [removed])
 
   const toggleExpanded = (slotId: string) => {
     setExpanded((current) => {
@@ -637,12 +657,12 @@ export function CabinetScreen({
           {/* Always rendered, so screen readers announce the message when it appears. */}
           <div className="cabinet-undo-region" role="status" aria-label="Removed shelf">
             {removed && (
-              <div className="cabinet-undo">
-                <span>{removed.name} removed</span>
-                <button type="button" onClick={handleUndo}>
-                  Undo
-                </button>
-              </div>
+              <UndoMessage
+                key={removed.slot.id}
+                name={removed.name}
+                onUndo={handleUndo}
+                onDone={() => setRemoved(null)}
+              />
             )}
           </div>
         </div>

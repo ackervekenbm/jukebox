@@ -333,6 +333,8 @@ export function useCabinet({
         setDirty(false)
       }
 
+      // A refusal from before, such as of an old token, says nothing about this read.
+      setError(null)
       if (!token) {
         setStatus('local')
         setReadyFor(username)
@@ -419,12 +421,15 @@ export function useCabinet({
     [username],
   )
 
-  // Every opening waits for the server again: another device may have saved since.
   useEffect(() => {
-    if (enabled) return
+    if (enabled || readyFor === null) return
+    // Closing sends a waiting edit at once. Kept for the next opening, it would
+    // then replace what another device saved in the meantime.
+    if (dirty && readyFor === username) void push(live.current.doc, live.current.revision)
+    // Every opening waits for the server again: another device may have saved since.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReadyFor(null)
-  }, [enabled])
+  }, [enabled, readyFor, username, dirty, push])
 
   // "Offline — will retry" means it: try the save or the first read again later.
   useEffect(() => {

@@ -68,7 +68,8 @@ document itself is described in [src/shared/AGENTS.md](../../src/shared/AGENTS.m
   on while the cabinet or a release detail is open; the release-notes scan
   runs only with the cabinet open and at least one shelf): storage-first
   load from IndexedDB, debounced `PUT /api/sync/cabinet` when local changes are
-  dirty, and a 409 rebase-and-retry when the server copy moved. Pushes run one
+  dirty (at once when the cabinet closes), and a 409 rebase-and-retry when the
+  server copy moved. Pushes run one
   at a time, and a push only marks the cabinet clean when no edit happened
   while it was in flight (an edit counter), so a quick second edit is never
   lost. Each time it opens, the cabinet takes no edits (`ready`) until the

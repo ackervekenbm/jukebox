@@ -250,6 +250,22 @@ describe('useCabinet', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 
+  it('drops the refusal once a new token is accepted', async () => {
+    vi.spyOn(store, 'getCabinet').mockResolvedValue(null)
+    vi.spyOn(syncApi, 'fetchCabinet')
+      .mockRejectedValueOnce(new syncApi.SyncError('Discogs refused the token. Check it in Settings.', 401))
+      .mockResolvedValue({ doc: null, etag: '"r0"' })
+
+    const { result, rerender } = renderHook((props: { token: string }) => useIt(props), {
+      initialProps: { token: 'old' },
+    })
+    await waitFor(() => expect(result.current.error).toMatch(/Check it in Settings/))
+
+    rerender({ token: 'new' })
+    await waitFor(() => expect(result.current.status).toBe('synced'))
+    expect(result.current.error).toBeNull()
+  })
+
   it('pushes again after the wait a busy server asked for', async () => {
     vi.useFakeTimers()
     vi.spyOn(store, 'getCabinet').mockResolvedValue(null)
@@ -302,6 +318,33 @@ describe('useCabinet', () => {
     expect(pushSpy).toHaveBeenCalledTimes(1)
     expect(pushSpy.mock.calls[0][2]).toBe('"r0"')
     expect(result.current.dirty).toBe(false)
+  })
+
+  it('pushes a waiting edit at once when the cabinet closes', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(store, 'getCabinet').mockResolvedValue(null)
+    const putSpy = vi.spyOn(store, 'putCabinet').mockResolvedValue(undefined)
+    vi.spyOn(syncApi, 'fetchCabinet').mockResolvedValue({ doc: null, etag: '"r0"' })
+    const pushSpy = vi
+      .spyOn(syncApi, 'pushCabinet')
+      .mockResolvedValue({ doc: docWith('x'), etag: '"r1"' })
+
+    const { result, rerender } = renderHook((props: { enabled: boolean }) => useIt(props), {
+      initialProps: { enabled: true },
+    })
+    await act(async () => {})
+    act(() => result.current.addSlot())
+    await act(async () => rerender({ enabled: false }))
+
+    expect(pushSpy).toHaveBeenCalledTimes(1)
+    expect(pushSpy.mock.calls[0][1].cabinets[0].slots).toHaveLength(1)
+    // Saved as synced, so the next opening takes the server's copy again.
+    expect(putSpy.mock.lastCall?.[0]).toMatchObject({ revision: 1, dirty: false })
+
+    // Nothing waits any more: closing again sends nothing.
+    await act(async () => rerender({ enabled: true }))
+    await act(async () => rerender({ enabled: false }))
+    expect(pushSpy).toHaveBeenCalledTimes(1)
   })
 
   it('rebases and retries when the server has a newer revision', async () => {
