@@ -324,8 +324,9 @@ export function useCabinet({
           storedUnread.current = true
           return null
         }))
-      // Then the newest edits are only on screen: let their push finish first.
-      if (storedUnread.current) await inFlight.current
+      // The newest edits may then be only on screen, as with a push still queued
+      // when storage is full: let it finish before replacing them.
+      if (storedUnread.current || queued.current) await inFlight.current
       if (cancelled) return
       if (onScreen) {
         // Nothing to restore.
