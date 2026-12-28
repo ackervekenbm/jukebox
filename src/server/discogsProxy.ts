@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Request, Response as ExpressResponse } from 'express'
+import { parseToken } from './auth'
 import { DISCOGS_API_BASE, DISCOGS_USER_AGENT, DISCOGS_TIMEOUT_MS } from './config'
 
 const FORWARDED_REQUEST_HEADERS = ['accept']
@@ -15,7 +16,7 @@ export async function discogsProxy(req: Request, res: ExpressResponse): Promise<
 
   // The app always sends one; without it there is nothing to ask Discogs for.
   const { authorization } = req.headers
-  if (!authorization) {
+  if (!authorization || !parseToken(authorization)) {
     res.status(401).json({ error: 'Missing Discogs token' })
     return
   }

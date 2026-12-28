@@ -67,6 +67,7 @@ describe('GET /discogs/*', () => {
     const res = await request(app).get('/discogs/database/search?q=foo')
     expect(res.status).toBe(401)
     expect(res.body.error).toBe('Missing Discogs token')
+    await request(app).get('/discogs/database/search').set('Authorization', 'Basic YTpi').expect(401)
     expect(discogs).not.toHaveBeenCalled()
   })
 
