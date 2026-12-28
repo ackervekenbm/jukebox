@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { Request, Response as ExpressResponse } from 'express'
+import { parseToken } from './auth'
 import { DISCOGS_API_BASE, DISCOGS_USER_AGENT, DISCOGS_TIMEOUT_MS } from './config'
 
 const FORWARDED_REQUEST_HEADERS = ['accept']
@@ -13,14 +14,19 @@ export async function discogsProxy(req: Request, res: ExpressResponse): Promise<
     return
   }
 
+  // The app always sends one; without it there is nothing to ask Discogs for.
+  const { authorization } = req.headers
+  if (!authorization || !parseToken(authorization)) {
+    res.status(401).json({ error: 'Missing Discogs token' })
+    return
+  }
+
   const target = `${DISCOGS_API_BASE}${req.originalUrl.replace(/^\/discogs/, '')}`
-  const headers: Record<string, string> = { 'User-Agent': DISCOGS_USER_AGENT }
+  const headers: Record<string, string> = { 'User-Agent': DISCOGS_USER_AGENT, Authorization: authorization }
   for (const name of FORWARDED_REQUEST_HEADERS) {
     const value = req.headers[name]
     if (typeof value === 'string') headers[name] = value
   }
-  const authorization = req.headers.authorization
-  if (authorization) headers.Authorization = authorization
 
   let upstream: globalThis.Response
   try {
