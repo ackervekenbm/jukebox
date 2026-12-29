@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Strips leading English articles so "The Menzingers" files under "M".
-const ARTICLE_PATTERN = /^(a|an|the)\s+/i
+// Only before a space, brackets and quotes aside: the "a" of "a-ha" is part of the name.
+const ARTICLE_PATTERN = /^[^\p{L}\p{N}]*(a|an|the)[)\]"”’']*\s+/u
 // Collapse punctuation/whitespace to a single space (digits and letters kept).
 const CLEAN_PATTERN = /[^\p{L}\p{N}]+/gu
 
@@ -15,13 +16,9 @@ export function foldText(text: string): string {
 }
 
 export function makeSortKey(name: string): string {
-  const normalized = foldText(name)
-    .replace(CLEAN_PATTERN, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  const stripped = normalized.replace(ARTICLE_PATTERN, '').trim()
-  return stripped || normalized
+  const folded = foldText(name)
+  const clean = (text: string) => text.replace(CLEAN_PATTERN, ' ').trim()
+  return clean(folded.replace(ARTICLE_PATTERN, '')) || clean(folded)
 }
 
 export function sortLetter(key: string): string {
