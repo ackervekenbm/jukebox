@@ -59,7 +59,6 @@ export function Toolbar({
       <div className="global-view">
         <span className="global-sort-label">View</span>
         <SegmentedControl
-          kind="radio"
           aria-label="Collection view"
           options={VIEW_OPTIONS}
           value={viewMode}
@@ -70,7 +69,6 @@ export function Toolbar({
         <div className="global-sort">
           <span className="global-sort-label">Sort</span>
           <SegmentedControl
-            kind="toggle"
             aria-label="Sort releases by"
             options={ARTIST_SORT_OPTIONS}
             value={sortMode}

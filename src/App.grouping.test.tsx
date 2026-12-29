@@ -129,9 +129,9 @@ describe('grouped pressings', () => {
   it('offers only Artists and Recent views, one card per release by default', async () => {
     await renderApp()
 
-    expect(screen.queryByRole('radio', { name: 'Albums' })).toBeNull()
-    expect(screen.getByRole('radio', { name: 'Artists' })).toHaveAttribute(
-      'aria-checked',
+    expect(screen.queryByRole('button', { name: 'Albums' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Artists' })).toHaveAttribute(
+      'aria-pressed',
       'true',
     )
     // Both pressings of Moving Pictures have their own card, no stack badge.

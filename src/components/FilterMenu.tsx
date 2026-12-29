@@ -52,7 +52,7 @@ export function FilterPanel({
   onReset,
 }: FilterMenuProps) {
   const select = (key: keyof Filters, title: string, options: string[], allLabel: string) => (
-    <div className="filter-field">
+    <label className="filter-field">
       <span className="filter-field-title">{title}</span>
       <select
         value={filters[key] as string}
@@ -65,7 +65,7 @@ export function FilterPanel({
           </option>
         ))}
       </select>
-    </div>
+    </label>
   )
 
   const onYearChange =
