@@ -90,6 +90,15 @@ export function ViewsPanel({
   const [renameDraft, setRenameDraft] = useState('')
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
 
+  // The element (by id) to focus once a row has changed: the button just used
+  // is gone by then, which would drop the focus on <body>.
+  const pendingFocus = useRef<string | null>(null)
+  useEffect(() => {
+    if (pendingFocus.current === null) return
+    document.getElementById(pendingFocus.current)?.focus()
+    pendingFocus.current = null
+  })
+
   const atCapacity = views.length >= MAX_SAVED_VIEWS
 
   // Dismiss on outside click or Escape, and hand focus back to whatever opened
@@ -144,7 +153,12 @@ export function ViewsPanel({
     }
     setError(null)
     onRename(id, name)
+    stopRename(id)
+  }
+
+  const stopRename = (id: string) => {
     setEditingId(null)
+    pendingFocus.current = `view-rename-${id}`
   }
 
   const startRename = (view: SavedView) => {
@@ -167,7 +181,7 @@ export function ViewsPanel({
       : 'Set a search or filter first, then save it here as a view.'
 
   return (
-    <div className="views-panel" id="views-panel" ref={panelRef}>
+    <div className="views-panel" id="views-panel" ref={panelRef} tabIndex={-1}>
       <div className="views-panel-head">
         <span className="filter-panel-title">Saved views</span>
         <div className="views-panel-head-actions">
@@ -232,7 +246,7 @@ export function ViewsPanel({
                         if (event.key !== 'Escape') return
                         // Cancels the rename only; the panel stays open.
                         event.preventDefault()
-                        setEditingId(null)
+                        stopRename(view.id)
                       }}
                       maxLength={MAX_NAME_LENGTH}
                       aria-label={`Rename ${view.name}`}
@@ -249,7 +263,7 @@ export function ViewsPanel({
                       type="button"
                       className="views-icon-btn"
                       aria-label={`Cancel renaming ${view.name}`}
-                      onClick={() => setEditingId(null)}
+                      onClick={() => stopRename(view.id)}
                     >
                       <CloseIcon />
                     </button>
@@ -263,6 +277,7 @@ export function ViewsPanel({
                       onClick={() => {
                         setConfirmDeleteId(null)
                         onDelete(view.id)
+                        pendingFocus.current = 'views-panel'
                       }}
                     >
                       Delete
@@ -270,7 +285,11 @@ export function ViewsPanel({
                     <button
                       type="button"
                       className="views-mini-btn"
-                      onClick={() => setConfirmDeleteId(null)}
+                      onClick={() => {
+                        setConfirmDeleteId(null)
+                        pendingFocus.current = `view-delete-${view.id}`
+                      }}
+                      autoFocus
                     >
                       Keep
                     </button>
@@ -293,6 +312,7 @@ export function ViewsPanel({
                       <button
                         type="button"
                         className="views-icon-btn"
+                        id={`view-rename-${view.id}`}
                         aria-label={`Rename ${view.name}`}
                         title={`Rename “${view.name}”`}
                         onClick={() => startRename(view)}
@@ -302,6 +322,7 @@ export function ViewsPanel({
                       <button
                         type="button"
                         className="views-icon-btn"
+                        id={`view-delete-${view.id}`}
                         aria-label={`Delete ${view.name}`}
                         title={`Delete “${view.name}”`}
                         onClick={() => startDelete(view)}

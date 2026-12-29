@@ -1,0 +1,33 @@
+/* Copyright © 2026 Bram Van Den Ackerveken (https://github.com/ackervekenbm)
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Windows high contrast and the like drop every background colour, so what
+   only a background shows (which button is on, how long a bar is) gets the
+   system's own highlight colour back. */
+
+@media (forced-colors: active) {
+  .sort-toggle button.active,
+  .cabinet-segmented button.active,
+  .folder-chip.active,
+  .theme-chip.active,
+  .cabinet-sleeve-btn.active {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .stats-bar-track > .stats-bar-fill,
+  .storage-bar-fill,
+  .cabinet-switch input:checked + .cabinet-switch-track {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .cabinet-switch-track::after {
+    background: ButtonText;
+  }
+
+  .cabinet-switch input:checked + .cabinet-switch-track::after {
+    background: HighlightText;
+  }
+}

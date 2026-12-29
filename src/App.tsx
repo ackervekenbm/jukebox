@@ -340,7 +340,7 @@ export default function App() {
 
       {/* Main app (have data or background-refreshing) */}
       {!isLoadingFirst && !isLoadingFailed && settings && (
-        <div className="app">
+        <main className="app">
           <AppHeader
             releaseCount={releases.length}
             fetchedAt={fetchedAt}
@@ -467,7 +467,7 @@ export default function App() {
               ))}
             </div>
           )}
-        </div>
+        </main>
       )}
       {/* Record cabinet overlay */}
       {showCabinet && settings && (

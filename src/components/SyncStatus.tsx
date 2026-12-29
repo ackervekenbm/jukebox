@@ -21,7 +21,7 @@ interface ProgressProps {
 /** Full screen while the first sync runs and there's nothing cached to show. */
 export function FirstLoad({ progress, wait }: ProgressProps) {
   return (
-    <div className="full-state">
+    <main className="full-state">
       <RecordPlayer size={150} />
       <p>Loading your collection…</p>
       {progress && (
@@ -30,14 +30,14 @@ export function FirstLoad({ progress, wait }: ProgressProps) {
           {wait && ` — ${wait}`}
         </p>
       )}
-    </div>
+    </main>
   )
 }
 
 /** Full screen when the first sync failed and there's nothing cached to show. */
 export function LoadFailed({ error, onRetry, onOpenSettings }: { error: string | null; onRetry: () => void; onOpenSettings: () => void }) {
   return (
-    <div className="full-state error">
+    <main className="full-state error">
       <div className="error-icon" role="img" aria-label="Error">
         !
       </div>
@@ -51,7 +51,7 @@ export function LoadFailed({ error, onRetry, onOpenSettings }: { error: string |
           Change settings
         </button>
       </div>
-    </div>
+    </main>
   )
 }
 

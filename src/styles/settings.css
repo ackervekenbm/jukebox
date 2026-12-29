@@ -190,6 +190,14 @@
   gap: 8px;
 }
 
+/* All four in one row on a phone. */
+@media (max-width: 640px) {
+  .theme-picker .theme-chip {
+    width: calc(25% - 6px);
+    min-width: 60px;
+  }
+}
+
 .picker-skip {
   display: flex;
   align-items: center;
