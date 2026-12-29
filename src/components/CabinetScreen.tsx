@@ -63,12 +63,14 @@ function CapacityInput({
 }) {
   const [draft, setDraft] = useState(String(capacity))
   const [prevCapacity, setPrevCapacity] = useState(capacity)
+  // The size to put back, from before typing: deleting "75" passes through a valid 7.
+  const [sizeBefore, setSizeBefore] = useState(capacity)
   if (capacity !== prevCapacity) {
     setPrevCapacity(capacity)
+    // Not typed here, so it came from another device.
+    if (parseShelfSize(draft) !== capacity) setSizeBefore(capacity)
     setDraft(String(capacity))
   }
-  // The size from before typing: deleting "75" passes through a valid 7.
-  const sizeAtFocus = useRef(capacity)
   const invalid = parseShelfSize(draft) === null
   const errorId = `${shelfName.replace(/\s+/g, '-').toLowerCase()}-capacity-error`
   return (
@@ -89,14 +91,12 @@ function CapacityInput({
             const size = parseShelfSize(event.target.value)
             if (size !== null) {
               onChange(size)
-            } else if (capacity !== sizeAtFocus.current) {
-              setPrevCapacity(sizeAtFocus.current) // or the draft would follow
-              onChange(sizeAtFocus.current)
+            } else if (capacity !== sizeBefore) {
+              setPrevCapacity(sizeBefore) // or the draft would follow
+              onChange(sizeBefore)
             }
           }}
-          onFocus={() => {
-            sizeAtFocus.current = capacity
-          }}
+          onFocus={() => setSizeBefore(capacity)}
           onBlur={() => setDraft(String(capacity))}
         />
       </label>

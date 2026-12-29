@@ -415,6 +415,14 @@ describe('CabinetScreen', () => {
 
       fireEvent.blur(field)
       expect(field).toHaveValue(75)
+
+      // A size that another device saves meanwhile is the one to put back.
+      fireEvent.focus(field)
+      rerender(screenWith(90))
+      fireEvent.change(field, { target: { value: '9' } })
+      fireEvent.change(field, { target: { value: '' } })
+      fireEvent.blur(field)
+      expect(field).toHaveValue(90)
     })
 
     it('refuses a capacity out of range', () => {
