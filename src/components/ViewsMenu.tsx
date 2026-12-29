@@ -151,12 +151,12 @@ export function ViewsPanel({
       setError(`You already have a view called “${name}”.`)
       return
     }
-    setError(null)
     onRename(id, name)
     stopRename(id)
   }
 
   const stopRename = (id: string) => {
+    setError(null)
     setEditingId(null)
     pendingFocus.current = `view-rename-${id}`
   }

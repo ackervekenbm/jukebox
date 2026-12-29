@@ -194,7 +194,7 @@
 @media (max-width: 640px) {
   .theme-picker .theme-chip {
     width: calc(25% - 6px);
-    min-width: 60px;
+    padding-inline: 4px;
   }
 }
 

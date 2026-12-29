@@ -100,6 +100,8 @@
 }
 
 .views-row.current {
+  /* On the accent tint the quietest text would be too faint. */
+  --text-faint: var(--text-dim);
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--bg-elevated));
 }
