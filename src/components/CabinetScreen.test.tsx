@@ -394,6 +394,46 @@ describe('CabinetScreen', () => {
       expect(field).toHaveValue(75)
     })
 
+    // Saves what is typed, as the app does. Returns the field and a save from another device.
+    const renderSaving = (start: number) => {
+      const screenWith = (capacity: number) => {
+        const cabinet = cabinetOf([capacity])
+        setState(cabinet, planOf(cabinet, []))
+        return <CabinetScreen cabinet={cab()} releases={releases} onOpenRelease={onOpenRelease} onClose={vi.fn()} />
+      }
+      const { rerender } = render(screenWith(start))
+      const saveElsewhere = (capacity: number) => rerender(screenWith(capacity))
+      actions.updateSlot.mockImplementation((_id: string, patch: { capacity: number }) => saveElsewhere(patch.capacity))
+      editShelves()
+      return { field: screen.getByRole('spinbutton', { name: 'Capacity of Shelf 1' }), saveElsewhere }
+    }
+
+    it('puts back the size from before when the digits are deleted one by one', () => {
+      const { field } = renderSaving(75)
+      fireEvent.focus(field)
+      fireEvent.change(field, { target: { value: '7' } })
+      fireEvent.change(field, { target: { value: '' } })
+      expect(field).toHaveValue(null)
+      expect(actions.updateSlot).toHaveBeenLastCalledWith('slot-1', { capacity: 75 })
+
+      fireEvent.blur(field)
+      expect(field).toHaveValue(75)
+    })
+
+    it('puts back the size another device saved since', () => {
+      const { field, saveElsewhere } = renderSaving(75)
+      fireEvent.focus(field)
+      fireEvent.blur(field)
+      saveElsewhere(90)
+      expect(field).toHaveValue(90)
+
+      fireEvent.focus(field)
+      fireEvent.change(field, { target: { value: '9' } })
+      fireEvent.change(field, { target: { value: '' } })
+      fireEvent.blur(field)
+      expect(field).toHaveValue(90)
+    })
+
     it('refuses a capacity out of range', () => {
       renderScreen()
       editShelves()
