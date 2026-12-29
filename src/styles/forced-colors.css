@@ -23,6 +23,18 @@
     background: Highlight;
   }
 
+  .stats-chart-bar {
+    fill: Highlight;
+  }
+
+  .views-row.current {
+    border-color: Highlight;
+  }
+
+  .theme-swatch {
+    forced-color-adjust: none;
+  }
+
   .cabinet-switch-track::after {
     background: ButtonText;
   }
