@@ -61,16 +61,11 @@ function CapacityInput({
   capacity: number
   onChange: (capacity: number) => void
 }) {
-  const [draft, setDraft] = useState(String(capacity))
-  const [prevCapacity, setPrevCapacity] = useState(capacity)
-  // The size to put back, from before typing: deleting "75" passes through a valid 7.
-  const [sizeBefore, setSizeBefore] = useState(capacity)
-  if (capacity !== prevCapacity) {
-    setPrevCapacity(capacity)
-    // Not typed here, so it came from another device.
-    if (parseShelfSize(draft) !== capacity) setSizeBefore(capacity)
-    setDraft(String(capacity))
-  }
+  // What is being typed, the size from before it, and the size saved for it.
+  const [edit, setEdit] = useState<{ text: string; before: number; saved: number } | null>(null)
+  // Another size than the one saved here comes from another device, and wins.
+  const typing = edit?.saved === capacity ? edit : null
+  const draft = typing?.text ?? String(capacity)
   const invalid = parseShelfSize(draft) === null
   const errorId = `${shelfName.replace(/\s+/g, '-').toLowerCase()}-capacity-error`
   return (
@@ -87,20 +82,14 @@ function CapacityInput({
           aria-describedby={invalid ? errorId : undefined}
           value={draft}
           onChange={(event) => {
-            setDraft(event.target.value)
-            const size = parseShelfSize(event.target.value)
-            if (size !== null) {
-              onChange(size)
-            } else if (capacity !== sizeBefore) {
-              setPrevCapacity(sizeBefore) // or the draft would follow
-              onChange(sizeBefore)
-            }
+            const text = event.target.value
+            const before = typing?.before ?? capacity
+            // Deleting "75" passes through a valid 7; emptied, the 75 is back.
+            const size = parseShelfSize(text) ?? before
+            setEdit({ text, before, saved: size })
+            if (size !== capacity) onChange(size)
           }}
-          onBlur={() => {
-            setDraft(String(capacity))
-            // Setting an equal value here could undo the next one from another device.
-            if (capacity !== sizeBefore) setSizeBefore(capacity)
-          }}
+          onBlur={() => setEdit(null)}
         />
       </label>
       {invalid && (
