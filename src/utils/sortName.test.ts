@@ -15,6 +15,13 @@ describe('makeSortKey', () => {
     expect(makeSortKey('An Evening with...')).toBe('evening with')
   })
 
+  it('keeps an "a" that is part of the name', () => {
+    expect(makeSortKey('a-ha')).toBe('a ha')
+    expect(makeSortKey('A.R. Kane')).toBe('a r kane')
+    expect(makeSortKey('A$AP Rocky')).toBe('a ap rocky')
+    expect(makeSortKey('“The Quotes”')).toBe('quotes')
+  })
+
   it('collapses punctuation to single spaces', () => {
     expect(makeSortKey('R.E.M. & Sons')).toBe('r e m sons')
   })
