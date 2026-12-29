@@ -394,6 +394,29 @@ describe('CabinetScreen', () => {
       expect(field).toHaveValue(75)
     })
 
+    it('puts back the size from before when the digits are deleted one by one', () => {
+      const screenWith = (capacity: number) => {
+        const cabinet = cabinetOf([capacity])
+        setState(cabinet, planOf(cabinet, []))
+        return <CabinetScreen cabinet={cab()} releases={releases} onOpenRelease={onOpenRelease} onClose={vi.fn()} />
+      }
+      const { rerender } = render(screenWith(75))
+      actions.updateSlot.mockImplementation((_id: string, patch: { capacity: number }) =>
+        rerender(screenWith(patch.capacity)),
+      )
+      editShelves()
+      const field = screen.getByRole('spinbutton', { name: 'Capacity of Shelf 1' })
+
+      fireEvent.focus(field)
+      fireEvent.change(field, { target: { value: '7' } })
+      fireEvent.change(field, { target: { value: '' } })
+      expect(field).toHaveValue(null)
+      expect(actions.updateSlot).toHaveBeenLastCalledWith('slot-1', { capacity: 75 })
+
+      fireEvent.blur(field)
+      expect(field).toHaveValue(75)
+    })
+
     it('refuses a capacity out of range', () => {
       renderScreen()
       editShelves()

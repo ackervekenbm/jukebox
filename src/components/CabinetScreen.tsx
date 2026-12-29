@@ -67,6 +67,8 @@ function CapacityInput({
     setPrevCapacity(capacity)
     setDraft(String(capacity))
   }
+  // The size from before typing: deleting "75" passes through a valid 7.
+  const sizeAtFocus = useRef(capacity)
   const invalid = parseShelfSize(draft) === null
   const errorId = `${shelfName.replace(/\s+/g, '-').toLowerCase()}-capacity-error`
   return (
@@ -85,7 +87,15 @@ function CapacityInput({
           onChange={(event) => {
             setDraft(event.target.value)
             const size = parseShelfSize(event.target.value)
-            if (size !== null) onChange(size)
+            if (size !== null) {
+              onChange(size)
+            } else if (capacity !== sizeAtFocus.current) {
+              setPrevCapacity(sizeAtFocus.current) // or the draft would follow
+              onChange(sizeAtFocus.current)
+            }
+          }}
+          onFocus={() => {
+            sizeAtFocus.current = capacity
           }}
           onBlur={() => setDraft(String(capacity))}
         />
