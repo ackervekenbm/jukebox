@@ -57,7 +57,9 @@ describe('FilterPanel', () => {
     const onChange = vi.fn()
     render(<PanelHarness onChange={onChange} />)
 
-    const [genre, style, format, label] = screen.getAllByRole('combobox')
+    const [genre, style, format, label] = ['Genre', 'Style', 'Format', 'Label'].map((name) =>
+      screen.getByRole('combobox', { name }),
+    )
     fireEvent.change(genre, { target: { value: 'Jazz' } })
     expect(onChange).toHaveBeenLastCalledWith({ genre: 'Jazz' })
     fireEvent.change(style, { target: { value: 'Prog' } })

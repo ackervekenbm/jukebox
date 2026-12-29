@@ -11,8 +11,6 @@ interface SegmentedControlProps<T extends string> {
   options: readonly SegmentOption<T>[]
   value: T
   onChange: (value: T) => void
-  /** 'radio' for a choice between views; 'toggle' for pressed buttons (sort orders). */
-  kind: 'radio' | 'toggle'
   className?: string
   'aria-label'?: string
   'aria-labelledby'?: string
@@ -23,19 +21,18 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
-  kind,
   className = 'sort-toggle',
   ...labelling
 }: SegmentedControlProps<T>) {
   return (
-    <div className={className} role={kind === 'radio' ? 'radiogroup' : 'group'} {...labelling}>
+    <div className={className} role="group" {...labelling}>
       {options.map((option) => {
         const on = option.value === value
         return (
           <button
             key={option.value}
             type="button"
-            {...(kind === 'radio' ? { role: 'radio', 'aria-checked': on } : { 'aria-pressed': on })}
+            aria-pressed={on}
             className={on ? 'active' : ''}
             onClick={() => onChange(option.value)}
             title={option.title}
