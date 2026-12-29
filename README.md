@@ -85,7 +85,7 @@ from the screenshots, so nothing goes over the network. The demo commands assume
 <summary><strong>Browsing: artists, filing order, pressings, Recent view</strong></summary>
 
 - **Grouped by artist.** Split and collaboration releases appear under every credited artist, while compilations stay under **Various**. Discogs' disambiguation suffixes are dropped, so **Alice Cooper (2)** groups and searches under **Alice Cooper**.
-- **Filing order.** Leading articles (`a`, `an`, `the`) are ignored when sorting, so **The Menzingers** files under **M**. Accents and punctuation are normalised too (`Motörhead` → `motorhead`).
+- **Filing order.** Leading articles (`a`, `an`, `the`) are ignored when sorting, so **The Menzingers** files under **M**, while **a-ha** stays under **A**. Accents and punctuation are normalised too (`Motörhead` → `motorhead`).
 - **Within an artist**, sort by **Year** (oldest to newest by *original* release year; undated records last) or **A–Z**. Click an artist header to collapse its row.
 - **Group pressings by master** (optional, off by default). All pressings of the same Discogs master share one card marked `3 pressings` (or `3 copies` for duplicates). Open it and step through them with ‹ / › or the arrow keys.
 - **Recent view.** A month-by-month timeline of what you added, newest first, in your local time. Search and filters still apply, and records without a usable date go into an **Undated** section. It reads dates the collection already has, so it makes no extra API calls.
