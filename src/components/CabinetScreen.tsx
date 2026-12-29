@@ -96,8 +96,11 @@ function CapacityInput({
               onChange(sizeBefore)
             }
           }}
-          onFocus={() => setSizeBefore(capacity)}
-          onBlur={() => setDraft(String(capacity))}
+          onBlur={() => {
+            setDraft(String(capacity))
+            // Setting an equal value here could undo the next one from another device.
+            if (capacity !== sizeBefore) setSizeBefore(capacity)
+          }}
         />
       </label>
       {invalid && (
