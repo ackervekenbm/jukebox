@@ -106,7 +106,7 @@ function seedSettings() {
 
 const summary = () => screen.getByText(/artists? ·/)
 
-const viewRadio = (name: 'Artists' | 'Recent') => screen.getByRole('radio', { name })
+const viewButton = (name: 'Artists' | 'Recent') => screen.getByRole('button', { name })
 
 const monthHeadings = () =>
   screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
@@ -133,10 +133,10 @@ describe('recent view', () => {
   it('starts in Artists mode and flips the timeline on with Recent', async () => {
     const user = await renderApp()
 
-    expect(viewRadio('Recent')).toHaveAttribute('aria-checked', 'false')
-    await user.click(viewRadio('Recent'))
+    expect(viewButton('Recent')).toHaveAttribute('aria-pressed', 'false')
+    await user.click(viewButton('Recent'))
 
-    expect(viewRadio('Recent')).toHaveAttribute('aria-checked', 'true')
+    expect(viewButton('Recent')).toHaveAttribute('aria-pressed', 'true')
     expect(monthHeadings()).toEqual([
       monthLabel(2024, 5),
       monthLabel(2024, 3),
@@ -158,11 +158,11 @@ describe('recent view', () => {
   it('hides the sort control while the timeline is on, restores it after', async () => {
     const user = await renderApp()
 
-    await user.click(viewRadio('Recent'))
+    await user.click(viewButton('Recent'))
     expect(screen.queryByRole('group', { name: 'Sort releases by' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'A–Z' })).toBeNull()
 
-    await user.click(viewRadio('Artists'))
+    await user.click(viewButton('Artists'))
     expect(screen.getByRole('group', { name: 'Sort releases by' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'A–Z' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 2, name: monthLabel(2024, 5) })).toBeNull()
@@ -170,7 +170,7 @@ describe('recent view', () => {
 
   it('applies search to the timeline like any other view', async () => {
     const user = await renderApp()
-    await user.click(viewRadio('Recent'))
+    await user.click(viewButton('Recent'))
 
     await user.type(screen.getByLabelText('Search collection'), 'rush')
 
@@ -188,7 +188,7 @@ describe('recent view', () => {
 
   it('shows the shared empty state instead of empty month sections', async () => {
     const user = await renderApp()
-    await user.click(viewRadio('Recent'))
+    await user.click(viewButton('Recent'))
 
     await user.type(screen.getByLabelText('Search collection'), 'zzzz-no-match')
 
@@ -200,7 +200,7 @@ describe('recent view', () => {
 
   it('opens a release straight from the timeline', async () => {
     const user = await renderApp()
-    await user.click(viewRadio('Recent'))
+    await user.click(viewButton('Recent'))
 
     await user.click(screen.getByRole('button', { name: 'Herbie Hancock — Headhunters' }))
 
@@ -211,7 +211,7 @@ describe('recent view', () => {
 
   it('returns to Artists mode for another account', async () => {
     const user = await renderApp()
-    await user.click(viewRadio('Recent'))
+    await user.click(viewButton('Recent'))
 
     await user.click(screen.getByRole('button', { name: 'Settings' }))
     const username = screen.getByLabelText('Discogs username')
@@ -220,7 +220,7 @@ describe('recent view', () => {
     await user.click(screen.getByRole('button', { name: 'Load collection' }))
 
     expect(await screen.findAllByText('Moving Pictures')).toHaveLength(2)
-    expect(viewRadio('Artists')).toHaveAttribute('aria-checked', 'true')
-    expect(viewRadio('Recent')).toHaveAttribute('aria-checked', 'false')
+    expect(viewButton('Artists')).toHaveAttribute('aria-pressed', 'true')
+    expect(viewButton('Recent')).toHaveAttribute('aria-pressed', 'false')
   })
 })

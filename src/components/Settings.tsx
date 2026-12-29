@@ -110,7 +110,8 @@ export function SettingsForm({
                 >
                   Generate a token
                 </a>{' '}
-                &middot; It stays in your browser, never sent anywhere else.
+                &middot; It stays in this browser. Your Jukebox server only passes
+                it on to Discogs, and never stores it.
               </span>
             </label>
 
@@ -119,13 +120,12 @@ export function SettingsForm({
 
           <div className="theme-section">
             <span className="theme-heading">UI style</span>
-            <div className="theme-picker" role="radiogroup" aria-label="UI style">
+            <div className="theme-picker" role="group" aria-label="UI style">
               {THEMES.map((t) => (
                 <button
                   key={t.id}
                   type="button"
-                  role="radio"
-                  aria-checked={theme === t.id}
+                  aria-pressed={theme === t.id}
                   className={`theme-chip${theme === t.id ? ' active' : ''}`}
                   onClick={() => onThemeChange(t.id)}
                 >

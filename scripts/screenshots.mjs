@@ -126,10 +126,10 @@ async function shot(page, name) {
   await shot(page, 'phone-detail')
   await page.keyboard.press('Escape')
 
-  await page.getByRole('radio', { name: 'Recent' }).click()
+  await page.getByRole('button', { name: 'Recent' }).click()
   await page.waitForTimeout(500)
   await shot(page, 'phone-recent')
-  await page.getByRole('radio', { name: 'Artists' }).click()
+  await page.getByRole('button', { name: 'Artists' }).click()
 
   await page.getByRole('button', { name: 'Record cabinet' }).click()
   await settle(page)

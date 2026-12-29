@@ -58,6 +58,10 @@ describe('creditedArtists', () => {
     expect(result).toBe('A, B & C')
   })
 
+  it('puts no space before a comma, which Discogs often sends as the join', () => {
+    expect(creditedArtists([artist({ name: 'A', join: ',' }), artist({ name: 'B' })])).toBe('A, B')
+  })
+
   it('defaults the separator to a comma', () => {
     expect(creditedArtists([artist({ name: 'A' }), artist({ name: 'B' })])).toBe('A, B')
   })
@@ -745,16 +749,24 @@ describe('computeCollectionStats', () => {
 
   it('prefers the master year over the pressing year and sorts chronologically', () => {
     const stats = computeCollectionStats(collection, { 901: 1976 })
-    expect(stats.yearDistribution).toEqual([
+    expect(stats.yearDistribution.filter((b) => b.count > 0)).toEqual([
       { year: 1971, count: 1 },
       { year: 1976, count: 1 },
       { year: 1985, count: 1 },
     ])
   })
 
+  it('leaves no gap out of the charts: a year or month without records counts 0', () => {
+    const stats = computeCollectionStats(collection, { 901: 1976 })
+    expect(stats.yearDistribution.map((b) => b.year)).toEqual(Array.from({ length: 15 }, (_, i) => 1971 + i))
+    expect(stats.yearDistribution[1]).toEqual({ year: 1972, count: 0 })
+    expect(stats.acquisitionTimeline).toHaveLength(21)
+    expect(stats.acquisitionTimeline[10]).toMatchObject({ period: '2022-01', count: 0 })
+  })
+
   it('buckets acquisitions by month in chronological order', () => {
     const stats = computeCollectionStats(collection, { 901: 1976 })
-    expect(stats.acquisitionTimeline.map((b) => b.period)).toEqual([
+    expect(stats.acquisitionTimeline.filter((b) => b.count > 0).map((b) => b.period)).toEqual([
       '2021-03',
       '2022-11',
     ])

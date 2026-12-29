@@ -52,7 +52,7 @@ describe('SettingsForm', () => {
   it('changes the theme via the picker', async () => {
     const onThemeChange = vi.fn()
     renderSettings(vi.fn(), onThemeChange)
-    await userEvent.click(screen.getByRole('radio', { name: /Club/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Club/ }))
     expect(onThemeChange).toHaveBeenCalledWith('club')
   })
 

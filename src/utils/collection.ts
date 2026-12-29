@@ -80,7 +80,7 @@ export function creditedArtists(artists: DiscogsArtistRef[]): string {
   artists.forEach((artist, index) => {
     if (index > 0) {
       const join = artists[index - 1].join?.trim()
-      result += join && join.length > 0 ? ` ${join} ` : ', '
+      result += join && join !== ',' ? ` ${join} ` : ', '
     }
     result += artistDisplayName(artist)
   })
@@ -395,6 +395,9 @@ export interface DateSection {
   releases: DisplayRelease[]
 }
 
+/** `YYYY-MM` in the viewer's local time. */
+const monthKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+
 /**
  * Buckets releases by when they were added to the collection, newest month
  * first. The timestamp is read in the viewer's local time (Discogs returns ISO
@@ -411,7 +414,7 @@ export function groupByDateAdded(releases: DisplayRelease[]): DateSection[] {
       undated.push(release)
       continue
     }
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+    const key = monthKey(date)
     let section = months.get(key)
     if (!section) {
       section = {
@@ -643,9 +646,14 @@ export function computeCollectionStats(
       yearsMap.set(y, (yearsMap.get(y) || 0) + 1)
     }
   }
-  const yearDistribution = [...yearsMap.entries()]
-    .map(([year, count]) => ({ year, count }))
-    .sort((a, b) => a.year - b.year)
+  // Every year and month in between counts too, so the charts keep a true time scale.
+  const yearDistribution: YearBin[] = []
+  if (yearsMap.size > 0) {
+    const last = Math.max(...yearsMap.keys())
+    for (let year = Math.min(...yearsMap.keys()); year <= last; year++) {
+      yearDistribution.push({ year, count: yearsMap.get(year) ?? 0 })
+    }
+  }
 
   const timelineMap = new Map<string, number>()
   for (const d of displayList) {
@@ -653,19 +661,19 @@ export function computeCollectionStats(
     if (!da) continue
     const dt = new Date(da)
     if (isNaN(dt.getTime())) continue
-    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
+    const key = monthKey(dt)
     timelineMap.set(key, (timelineMap.get(key) || 0) + 1)
   }
-  const acquisitionTimeline = [...timelineMap.entries()]
-    .map(([period, count]) => {
-      const [y, m] = period.split('-')
-      const label = new Date(Number(y), Number(m) - 1).toLocaleDateString(undefined, {
-        month: 'short',
-        year: 'numeric',
-      })
-      return { period, count, label }
-    })
-    .sort((a, b) => a.period.localeCompare(b.period))
+  const acquisitionTimeline: TimelineBin[] = []
+  const months = [...timelineMap.keys()].sort()
+  if (months.length > 0) {
+    const [y, m] = months[0].split('-').map(Number)
+    for (const month = new Date(y, m - 1); monthKey(month) <= months[months.length - 1]; month.setMonth(month.getMonth() + 1)) {
+      const period = monthKey(month)
+      const label = month.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
+      acquisitionTimeline.push({ period, count: timelineMap.get(period) ?? 0, label })
+    }
+  }
 
   return {
     totalReleases,

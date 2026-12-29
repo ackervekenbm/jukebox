@@ -101,7 +101,6 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
     try {
       const folders = await fetchFolders(account.username, account.token, controller.signal)
       if (controller.signal.aborted) return
-      setFolders(folders)
 
       const result: CollectionResult = await fetchCollection(
         account.username,
@@ -119,6 +118,8 @@ export function useCollection(settings: Settings | null): UseCollectionResult {
       // first paint. `status` stays 'loading' so the sync banner shows the year
       // progress while the grid is already interactive.
       setReleases(result.releases)
+      // With the records, or a new folder would look empty until they are in.
+      setFolders(folders)
       setFetchedAt(Date.now())
       await setCachedCollection(account.username, {
         username: account.username,

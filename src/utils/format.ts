@@ -6,7 +6,7 @@ export function plural(count = 0, one: string, many = `${one}s`): string {
   return `${count.toLocaleString()} ${count === 1 ? one : many}`
 }
 
-/** A clock time in the viewer's locale, e.g. "14:05". */
+/** A moment in the viewer's locale, e.g. "Dec 27, 14:05". With the day: an installed app can stay open, or offline, for days. */
 export function formatTime(ts: number): string {
-  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
