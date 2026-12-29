@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Strips leading English articles so "The Menzingers" files under "M".
-// Only before a space: the "a" of "a-ha" is part of the name.
-const ARTICLE_PATTERN = /^[^\p{L}\p{N}]*(a|an|the)\s+/u
+// Only before a space, brackets and quotes aside: the "a" of "a-ha" is part of the name.
+const ARTICLE_PATTERN = /^[^\p{L}\p{N}]*(a|an|the)[)\]"”’']*\s+/u
 // Collapse punctuation/whitespace to a single space (digits and letters kept).
 const CLEAN_PATTERN = /[^\p{L}\p{N}]+/gu
 

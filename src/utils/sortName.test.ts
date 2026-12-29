@@ -20,6 +20,8 @@ describe('makeSortKey', () => {
     expect(makeSortKey('A.R. Kane')).toBe('a r kane')
     expect(makeSortKey('A$AP Rocky')).toBe('a ap rocky')
     expect(makeSortKey('“The Quotes”')).toBe('quotes')
+    expect(makeSortKey('(The) Melvins')).toBe('melvins')
+    expect(makeSortKey('“The” Band')).toBe('band')
   })
 
   it('collapses punctuation to single spaces', () => {
