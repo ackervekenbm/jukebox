@@ -13,7 +13,8 @@
   --border: #26305a;
   --text: #e7e9f3;
   --text-dim: #9aa1c0;
-  --text-faint: #67708f;
+  /* The quietest text; at least 4.5:1 on every surface of its theme, --panel-hover included. */
+  --text-faint: #878fae;
   --accent: #ffd27a;
   --accent-strong: #d97a1e;
   /* Filled accent controls (and their hover), the text on them, and
@@ -50,7 +51,7 @@ html[data-theme='paper'] {
   --border: #e0d5c1;
   --text: #2c2620;
   --text-dim: #665c4f;
-  --text-faint: #a79c8b;
+  --text-faint: #756b5d;
   --accent: #c2571c;
   --accent-strong: #9b4313;
   --accent-fill: #9b4313;
@@ -59,7 +60,7 @@ html[data-theme='paper'] {
   --on-accent-hover: #ffffff;
   --accent-text: #9b4313;
   --danger: #b3261e;
-  --ok: #1d7a4f;
+  --ok: #17633f;
 
   --radius: 8px;
   --font-display:
@@ -76,7 +77,7 @@ html[data-theme='club'] {
   --border: #37354f;
   --text: #f1f0ff;
   --text-dim: #aaa7c9;
-  --text-faint: #6f6c90;
+  --text-faint: #8e8bae;
   --accent: #ff4fd8;
   --accent-strong: #c41f8f;
   --accent-fill: #ff4fd8;
@@ -100,7 +101,7 @@ html[data-theme='forest'] {
   --border: #244135;
   --text: #e6efe9;
   --text-dim: #9fb8ae;
-  --text-faint: #6d877d;
+  --text-faint: #89a298;
   --accent: #f0b54a;
   --accent-strong: #c98d2b;
   --accent-fill: #f0b54a;

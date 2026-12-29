@@ -100,6 +100,8 @@
 }
 
 .views-row.current {
+  /* On the accent tint the quietest text would be too faint. */
+  --text-faint: var(--text-dim);
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--bg-elevated));
 }
@@ -155,19 +157,10 @@
   text-align: right;
 }
 
-/* Muted at rest so the list stays calm, but never hidden: they are the only
-   way to reach rename/delete, and hoverless pointers can't reveal anything. */
 .views-row-actions {
   display: flex;
   gap: 2px;
   flex: 0 0 auto;
-  opacity: 0.6;
-  transition: opacity 120ms ease;
-}
-
-.views-row:hover .views-row-actions,
-.views-row:focus-within .views-row-actions {
-  opacity: 1;
 }
 
 .views-icon-btn {
@@ -213,6 +206,7 @@
 }
 
 .views-confirm-text {
+  overflow-wrap: anywhere;
   font-size: 13px;
   color: var(--text);
   min-width: 0;

@@ -49,6 +49,8 @@
   );
   display: flex;
   flex-direction: column;
+  /* A name without spaces breaks rather than running out of the card. */
+  overflow-wrap: break-word;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 

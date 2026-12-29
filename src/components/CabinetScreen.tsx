@@ -347,7 +347,6 @@ export function CabinetScreen({
                     </span>
                   </div>
                   <SegmentedControl
-                    kind="toggle"
                     className="sort-toggle cabinet-segmented"
                     aria-labelledby="cabinet-order-title"
                     options={ARTIST_SORT_OPTIONS}

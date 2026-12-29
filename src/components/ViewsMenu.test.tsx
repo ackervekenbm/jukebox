@@ -124,6 +124,29 @@ describe('ViewsButton', () => {
 })
 
 describe('ViewsPanel', () => {
+  it('never drops the focus while a view is renamed or deleted', async () => {
+    const user = userEvent.setup()
+    render(<Harness spies={spyProps()} />)
+    const button = (name: string) => screen.getByRole('button', { name })
+
+    await user.click(button('Rename 90s techno'))
+    await user.keyboard('{Escape}')
+    expect(button('Rename 90s techno')).toHaveFocus()
+
+    await user.click(button('Rename 90s techno'))
+    await user.keyboard('!{Enter}')
+    expect(button('Rename 90s techno!')).toHaveFocus()
+
+    await user.click(button('Delete 90s techno!'))
+    expect(button('Keep')).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(button('Delete 90s techno!')).toHaveFocus()
+
+    await user.click(button('Delete 90s techno!'))
+    await user.click(button('Delete'))
+    expect(document.activeElement).toHaveAttribute('id', 'views-panel')
+  })
+
   it('lists each view with a readable summary and its live match count', () => {
     render(<Harness spies={spyProps()} />)
 
