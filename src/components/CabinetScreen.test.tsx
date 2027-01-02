@@ -306,6 +306,66 @@ describe('CabinetScreen', () => {
       expect(screen.getByRole('status', { name: 'Removed shelf' })).toBeEmptyDOMElement()
     })
 
+    it('keeps the undo message while it is pointed at or focused', () => {
+      vi.useFakeTimers()
+      actions.removeSlot.mockReturnValue({ slot: cabinetOf([75]).slots[0], index: 0 })
+      renderScreen()
+      editShelves()
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Shelf 1' }))
+      const message = screen.getByRole('status', { name: 'Removed shelf' })
+      const undo = within(message).getByRole('button', { name: 'Undo' })
+
+      act(() => undo.focus())
+      act(() => {
+        vi.advanceTimersByTime(20_000)
+      })
+      expect(message).toHaveTextContent('Shelf 1 removed')
+      fireEvent.mouseEnter(undo)
+      fireEvent.mouseLeave(undo) // still focused
+      act(() => {
+        vi.advanceTimersByTime(20_000)
+      })
+      expect(message).toHaveTextContent('Shelf 1 removed')
+
+      fireEvent.mouseEnter(undo)
+      vi.spyOn(undo.parentElement!, 'matches').mockReturnValue(true) // jsdom has no :hover
+      act(() => undo.blur()) // still pointed at
+      act(() => {
+        vi.advanceTimersByTime(20_000)
+      })
+      expect(message).toHaveTextContent('Shelf 1 removed')
+
+      fireEvent.mouseLeave(undo)
+      act(() => {
+        vi.advanceTimersByTime(8000)
+      })
+      expect(message).toBeEmptyDOMElement()
+
+      // Removed again, only pointed at.
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Shelf 1' }))
+      fireEvent.mouseEnter(within(message).getByRole('button', { name: 'Undo' }))
+      act(() => {
+        vi.advanceTimersByTime(20_000)
+      })
+      expect(message).toHaveTextContent('Shelf 1 removed')
+    })
+
+    it('gives a second removal its full time, also when the shelf id is reused', () => {
+      vi.useFakeTimers()
+      actions.removeSlot.mockImplementation(() => ({ slot: cabinetOf([75]).slots[0], index: 0 }))
+      renderScreen()
+      editShelves()
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Shelf 1' }))
+      act(() => {
+        vi.advanceTimersByTime(6000)
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Shelf 1' }))
+      act(() => {
+        vi.advanceTimersByTime(6000)
+      })
+      expect(screen.getByRole('status', { name: 'Removed shelf' })).toHaveTextContent('Shelf 1 removed')
+    })
+
     it('moves focus to the shelf that takes its place', () => {
       const cabinet = cabinetOf([75, 75])
       actions.removeSlot.mockImplementation(() => {

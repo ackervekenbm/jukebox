@@ -202,6 +202,9 @@ export function useCabinet({
   // before it must not write its answer into the cabinet that is there now.
   const resets = useRef(0)
 
+  /** A push was asked for while another is in flight; see `push`. */
+  const queued = useRef(false)
+
   /**
    * Pushes a document, rebasing and retrying while the server reports a newer
    * revision. Gives up after a few rounds so a rebase loop cannot spin.
@@ -237,6 +240,9 @@ export function useCabinet({
             setDirty(false)
             setStatus('synced')
             persist(nextDoc, savedRevision, false)
+            // Closing meanwhile asked for this same edit; a second push could
+            // replace what another device saves in between.
+            queued.current = false
           } else {
             // Newer edits are waiting; they stay dirty and get their own push.
             persist(live.current.doc, savedRevision, true)
@@ -272,8 +278,7 @@ export function useCabinet({
 
   // One push at a time: a push asked for while another is in flight waits for
   // it, then sends the latest local copy from the revision it saved.
-  const inFlight = useRef(false)
-  const queued = useRef(false)
+  const inFlight = useRef<Promise<void> | null>(null)
   // The account can change meanwhile; a waiting push belongs to the current one.
   const latestPushOnce = useRef(pushOnce)
   useEffect(() => {
@@ -285,16 +290,20 @@ export function useCabinet({
         queued.current = true
         return
       }
-      inFlight.current = true
-      try {
-        await pushOnce(startDoc, startRevision)
-        while (queued.current) {
-          queued.current = false
-          await latestPushOnce.current(live.current.doc, live.current.revision)
+      const run = async () => {
+        try {
+          await pushOnce(startDoc, startRevision)
+          while (queued.current) {
+            queued.current = false
+            await latestPushOnce.current(live.current.doc, live.current.revision)
+          }
+        } finally {
+          // Here and not in a later step: a push asked for in between would never be sent.
+          inFlight.current = null
         }
-      } finally {
-        inFlight.current = false
       }
+      inFlight.current = run()
+      await inFlight.current
     },
     [pushOnce],
   )
@@ -315,6 +324,8 @@ export function useCabinet({
           storedUnread.current = true
           return null
         }))
+      // Then the newest edits are only on screen: let their push finish first.
+      if (storedUnread.current) await inFlight.current
       if (cancelled) return
       if (onScreen) {
         // Nothing to restore.
@@ -333,6 +344,8 @@ export function useCabinet({
         setDirty(false)
       }
 
+      // A refusal from before, such as of an old token, says nothing about this read.
+      setError(null)
       if (!token) {
         setStatus('local')
         setReadyFor(username)
@@ -419,12 +432,15 @@ export function useCabinet({
     [username],
   )
 
-  // Every opening waits for the server again: another device may have saved since.
   useEffect(() => {
-    if (enabled) return
+    if (enabled || readyFor === null) return
+    // Closing sends a waiting edit at once. Kept for the next opening, it would
+    // then replace what another device saved in the meantime.
+    if (dirty && readyFor === username) void push(live.current.doc, live.current.revision)
+    // Every opening waits for the server again: another device may have saved since.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReadyFor(null)
-  }, [enabled])
+  }, [enabled, readyFor, username, dirty, push])
 
   // "Offline — will retry" means it: try the save or the first read again later.
   useEffect(() => {
